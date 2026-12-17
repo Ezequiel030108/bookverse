@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
       # Atualiza a "foto" dos livros já vendidos (js/vendidos.js) antes de
       # publicar. É o ponto de partida que a loja usa quando a resposta do
       # Firebase demora — sem isso, numa internet ruim, um livro vendido
