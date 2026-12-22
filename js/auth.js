@@ -92,6 +92,7 @@
     async atualizarPedidoLoja(caminho, campos) { await prontoPromise; return impl.atualizarPedidoLoja ? impl.atualizarPedidoLoja(caminho, campos) : null; },
     async lerCatalogo()        { await prontoPromise; return impl.lerCatalogo(); },
     async adicionarLivro(l)    { await prontoPromise; return impl.adicionarLivro(l); },
+    async atualizarFotoLivro(id, imagem) { await prontoPromise; if (!impl.atualizarFotoLivro) throw new Error("Banco indisponível"); return impl.atualizarFotoLivro(id, imagem); },
     async removerLivro(id)     { await prontoPromise; return impl.removerLivro(id); },
     async apagarConta()        { await prontoPromise; const r = await impl.apagarConta(); limparDadosLocais(); return r; }
   };
@@ -505,6 +506,10 @@
         if (!usuarioAtual || !livro || !livro.id) return;
         await comTimeout(db.collection("catalogo").doc(livro.id)
           .set(Object.assign({}, semUndefined(livro), { criadoEm: stamp() }), { merge: true }), 12000);
+      },
+      atualizarFotoLivro: async function (id, imagem) {
+        if (!usuarioAtual || !id || !/^data:image\/jpeg;base64,/.test(imagem) || imagem.length > 400000) throw new Error("Capa inválida");
+        await comTimeout(db.collection("catalogo").doc(id).set({ imagem }, { merge: true }), 12000);
       },
       removerLivro: async function (id) {
         if (!usuarioAtual || !id) return;
