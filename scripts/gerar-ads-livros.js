@@ -41,7 +41,7 @@ const path = require("path");
 const vm = require("vm");
 
 const CAMINHO_LIVROS = path.join(__dirname, "..", "js", "livros.js");
-const DOMINIO = "https://www.bookverse.com.br/";
+const DOMINIO = "https://bookverse.com.br/";
 const PROJETO = process.env.FIREBASE_PROJECT_ID || "bookverse-69878";
 const TEMPO_LIMITE = 10000;
 
