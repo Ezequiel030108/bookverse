@@ -43,3 +43,13 @@ test("endpoint JPEG não reprocessa mestre; vitrine pede WebP com limite sem amp
   assert.equal(b.body.toString(),"miniatura"); assert.equal(b.headers["Content-Type"],"image/webp");
   assert.deepEqual(opt,{width:520,height:520,fit:"inside",withoutEnlargement:true});
 });
+
+test("normalização de metadados não altera o webhook do checkout", () => {
+  const seguranca = carregar("_seguranca.js", {});
+  const catalogo = carregar("_catalogo.js", { vm: require("node:vm"), "./_seguranca": seguranca });
+  const req = host => ({headers:{host}});
+  assert.equal(seguranca.baseConfiavel(req("www.bookverse.com.br")), "https://www.bookverse.com.br");
+  assert.equal(catalogo.baseDoRequest(req("www.bookverse.com.br")), "https://bookverse.com.br");
+  assert.equal(catalogo.baseDoRequest(req("bookverse.com.br")), "https://bookverse.com.br");
+  assert.equal(catalogo.baseDoRequest(req("localhost:5000")), "http://localhost:5000");
+});
