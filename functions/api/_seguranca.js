@@ -34,7 +34,8 @@ function siteInterno() {
 }
 
 function sitePublico() {
-  return semBarraFinal(process.env.LOJA_SITE || "https://www.bookverse.com.br");
+  const url = semBarraFinal(process.env.LOJA_SITE || "https://bookverse.com.br");
+  return /^https?:\/\/www\.bookverse\.com\.br$/i.test(url) ? "https://bookverse.com.br" : url;
 }
 
 function escapeRegex(t) { return String(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
@@ -57,6 +58,7 @@ function baseConfiavel(req) {
   const cab = (req && req.headers) || {};
   const host = String(cab["x-forwarded-host"] || cab.host || "").split(",")[0].trim().toLowerCase();
   if (!hostDaLoja(host)) return sitePublico();
+  if (host === "www.bookverse.com.br") return "https://bookverse.com.br";
   const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
   return (local ? "http" : "https") + "://" + host;
 }
