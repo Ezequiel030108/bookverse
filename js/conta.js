@@ -1757,6 +1757,7 @@
   // forcar=true sobrescreve os campos; senão, só preenche os que estiverem
   // vazios (não apaga o que o admin já digitou nem clobbera uma edição).
   async function identificarPelaCapa(forcar) {
+    if (fotoPendente || fotoInvalida) { mostrarFotoDica("Escolha uma foto válida e aguarde o processamento.", "erro"); return; }
     if (!fotoBase64) { mostrarFotoDica("Escolha a foto da capa primeiro.", "erro"); return; }
     const campoTitulo = document.getElementById("livro-titulo");
     const campoAutor = document.getElementById("livro-autor");
@@ -1806,7 +1807,7 @@
       const capa = window.CapaLivro.codificar(img, () => document.createElement("canvas"));
       const miniatura = await comprimirImagem(file);
       if (geracao !== fotoGeracao) return;
-      fotoBase64 = capa.url; fotoIa = miniatura; fotoNova = true;
+      fotoBase64 = capa.url; fotoIa = miniatura; fotoNova = true; fotoPendente = false; estadoFoto();
       if (fotoPreview) { fotoPreview.innerHTML = ""; const im = document.createElement("img"); im.src = fotoIa; im.alt = ""; fotoPreview.appendChild(im); }
       dicaDim(capa.width + " × " + capa.height + " px — atende ao mínimo de tamanho do Google Shopping.");
       identificarPelaCapa(false);

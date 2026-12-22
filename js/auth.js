@@ -509,7 +509,14 @@
       },
       atualizarFotoLivro: async function (id, imagem) {
         if (!usuarioAtual || !id || !/^data:image\/jpeg;base64,/.test(imagem) || imagem.length > 400000) throw new Error("Capa inválida");
-        await comTimeout(db.collection("catalogo").doc(id).set({ imagem }, { merge: true }), 12000);
+        const ref = db.collection("catalogo").doc(id);
+        const idDe = window.idLivro || (l => l.id);
+        const estatico = typeof LIVROS !== "undefined" && Array.isArray(LIVROS) && LIVROS.some(l => idDe(l) === id);
+        await comTimeout(db.runTransaction(async tx => {
+          const snap = await tx.get(ref);
+          if (!snap.exists && !estatico) throw new Error("Livro não existe mais");
+          tx.set(ref, { imagem }, { merge: true });
+        }), 12000);
       },
       removerLivro: async function (id) {
         if (!usuarioAtual || !id) return;
