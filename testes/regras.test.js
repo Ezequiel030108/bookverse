@@ -121,4 +121,7 @@ test("e-mail de admin NÃO verificado não vale como admin", async () => {
 test("coleções do servidor ficam fechadas para o navegador", async () => {
   await assertFails(getDoc(doc(admin(), "campanhas/qualquer")));
   await assertFails(setDoc(doc(ana(), "campanhas/qualquer"), { x: 1 }));
+  // A chave do Instagram: nem o administrador lê pelo navegador.
+  await assertFails(getDoc(doc(admin(), "segredos/instagram")));
+  await assertFails(setDoc(doc(admin(), "segredos/instagram"), { x: 1 }));
 });

@@ -81,7 +81,10 @@ const rotas = {
   "campanha": require("./api/campanha"),
   "descadastrar": require("./api/descadastrar"),
   "imagem-campanha": require("./api/imagem-campanha"),
-  "gerar-novidade": require("./api/gerar-novidade")
+  "gerar-novidade": require("./api/gerar-novidade"),
+  // Instagram da loja: ligar no painel e usar pelo Claude (MCP).
+  "instagram": require("./api/instagram"),
+  "instagram-mcp": require("./api/instagram-mcp")
 };
 
 /* Define req.query de forma confiável. (No Express, req.query é um
@@ -132,6 +135,13 @@ exports.api = onRequest(
       try { id = decodeURIComponent(id); } catch (e) { /* usa como veio */ }
       definirQuery(req, { id });
       return rotas["livro"](req, res);
+    }
+
+    // MCP do Instagram: /api/instagram-mcp/<endereço secreto>.
+    m = caminho.match(/^\/api\/instagram-mcp\/([0-9a-f]{64})\/?$/);
+    if (m) {
+      definirQuery(req, { chave: m[1] });
+      return rotas["instagram-mcp"](req, res);
     }
 
     // Demais rotas: /api/<nome> (nomes com "_" nunca viram rota).

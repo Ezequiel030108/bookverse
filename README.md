@@ -46,6 +46,9 @@ projeto livros/
 │       ├── _avisos.js     ← 👈 É AQUI QUE VOCÊ MUDA O TEXTO DOS AVISOS
 │       ├── gerar-novidade.js  ← a IA que escreve o texto da novidade
 │       ├── imagem-campanha.js ← guarda e publica a imagem da campanha
+│       ├── instagram.js      ← liga o Instagram da loja (painel Novidades)
+│       ├── instagram-mcp.js  ← o que o Claude pode fazer no Instagram
+│       ├── _instagram.js     ← conversa com a Meta e guarda a chave
 │       ├── _email.js      ← manda o e-mail (Resend / Brevo)
 │       ├── _whatsapp.js   ← manda pelo WhatsApp Business (API da Meta)
 │       └── feed.js        ← gera /feed.xml (Google) e /feed-meta.xml (Meta)
@@ -822,6 +825,37 @@ confere o estoque de verdade, avisa o que mudou e leva ao checkout normal.
 
 👉 Passo a passo no Gerenciador de Comércio, teste e detalhes:
 **`META-CATALOGO.md`**. (Nada disso muda o feed nem afeta o Google Shopping.)
+
+---
+
+## 📸 Usar o Instagram da loja pelo Claude
+
+O Claude consegue publicar foto, carrossel, reel e story, ler e responder
+comentários, ler e responder o direct e ver os números. Usa a API oficial da
+Meta. Como a conta é da própria loja, não precisa de aprovação.
+
+**Antes:** a conta do Instagram precisa ser profissional (Empresa ou Criador).
+
+1. Em `developers.facebook.com`, crie um aplicativo do tipo Empresa e escolha o
+   uso **Gerenciar mensagens e conteúdo no Instagram**.
+2. Abra **Configuração da API com login do Instagram** e adicione todas as
+   permissões: perfil, publicar, comentários, mensagens e números (insights).
+3. Em **Gerar tokens de acesso**, adicione a conta da loja, entre no Instagram e
+   copie a chave.
+4. No site: **Minha conta → Novidades → Instagram no Claude**. Cole a chave,
+   toque em Conectar e copie o endereço que aparece.
+5. No Claude: **Configurações → Conectores → Adicionar conector personalizado**.
+   Cole o endereço.
+
+O endereço é como uma senha: quem tem consegue mexer no Instagram da loja. Se
+ele vazar, use **Criar outro endereço** e o antigo para de funcionar. A chave
+vale 60 dias e se renova sozinha enquanto for usada; se passar 60 dias parada,
+é preciso gerar outra.
+
+**A Meta não deixa, por aqui:** apagar publicação, mudar legenda já publicada,
+curtir, seguir, editar o perfil, usar músicas do Instagram e chamar no direct
+quem nunca escreveu. O direct só pode ser respondido até 24 horas depois da
+última mensagem do cliente.
 
 ---
 
