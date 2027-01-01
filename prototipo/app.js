@@ -87,8 +87,8 @@
       if (b.naJanela) pintar(b, { ry: BASE + b.giro + (b.arrasta ? 0 : o2 * 7), rx: 0, rz: o1 * 1.2, y: o1 * 4, es: 1 }, n);
       else if (b.noFeed) {
         // v: 0 com o livro na tela, ±1 um post abaixo ou acima. Ele entra girando com a rolagem.
-        const v = entre((r.top + H / 2 - innerHeight / 2) / innerHeight, -1, 1);
-        pintar(b, { ry: 16 + o2 * 20 + v * 75, rx: o1 * 5 + v * -18, rz: o1 * 3 + v * b.tomba * 2.4, y: o1 * 9, es: 1 - Math.abs(v) * .18 }, n);
+        const o = b.post.getBoundingClientRect(), v = entre(o.top / innerHeight, -1, 1), h = entre((r.left + r.width / 2 - o.left - o.width / 2) / o.width, -1, 1);
+        pintar(b, { ry: 16 + o2 * 20 + v * 75 - h * 70, rx: o1 * 5 + v * -18, rz: o1 * 3 + v * b.tomba * 2.4, y: o1 * 9, es: 1 - Math.abs(v) * .18 }, n);
       } else {
         // f: -1 à esquerda, 0 no centro, 1 à direita. No centro o livro se alinha;
         // dos lados um olha para o outro, cada um tombado do seu jeito.
@@ -125,8 +125,8 @@
   window.BV3D = {
     por(vaga, l) {
       const img = new Image(); img.src = l.imagem; img.alt = "Capa de " + l.titulo;
-      const b = criar(l.m3d, img); b.noFeed = true; b.ry.v = 70; vaga.appendChild(b.d); livros.set(vaga, b);
-      tamanho(b, Math.min(vaga.clientHeight * (b.m.caixa ? .6 : .88), vaga.clientWidth * .74 / b.m.r / (b.m.caixa ? 1.25 : 1))); visivel.observe(vaga);
+      const b = criar(l.m3d, img); b.noFeed = true; b.post = vaga.closest(".post"); b.ry.v = 70; vaga.appendChild(b.d); livros.set(vaga, b);
+      tamanho(b, Math.min(vaga.clientHeight * (b.m.caixa ? .72 : .92), vaga.clientWidth * .7 / b.m.r / (b.m.caixa ? 1.25 : 1))); visivel.observe(vaga);
     },
     tirar(vaga) { visivel.unobserve(vaga); livros.delete(vaga); }, acordar
   };
@@ -183,15 +183,20 @@
       const z = Math.round((c + 1) * 50) + 1, luz = Math.round((.42 + .58 * Math.pow((c + 1) / 2, .8)) * 25) / 25;
       if (o.z !== z) o.el.style.zIndex = o.z = z;
       if (o.luz !== luz) { o.luz = luz; o.el.style.filter = luz > .97 ? "none" : `brightness(${luz})`; }
-      // o nome anda junto com o livro: entra por um lado enquanto o outro sai
-      const k = volta(a) / P, op = entre(1.45 - Math.abs(k) * 2.35, 0, 1), kk = Math.sign(k) * Math.pow(Math.abs(k), 1.9), some = op === 0;
-      if (o.some !== some) { o.some = some; o.nome.style.visibility = some ? "hidden" : "visible"; }
-      if (!some) { o.nome.style.opacity = op.toFixed(3); o.nome.style.transform = `translate3d(${(kk * Math.min(orb.W * 1.5, 900)).toFixed(1)}px,${(kk * -16).toFixed(1)}px,0) rotate(${(kk * -11).toFixed(2)}deg)`; }
     });
+    // o nome troca de uma vez quando outro livro assume a frente (com uma folga, para não ficar indo e voltando)
     if (qual !== orb.frente && orb.ls.length) {
-      orb.frente = qual; [...heroPontosEl.children].forEach((p, j) => p.classList.toggle("ativo", j === qual));
-      orb.ls.forEach((o, j) => { o.nome.inert = j !== qual; });
+      const k = volta(orb.ls[qual].a0 + orb.g) / P;
+      if (orb.frente < 0 || Math.abs(k) < .46) trocarNome(qual, k < 0 ? -1 : 1);
     }
+  }
+  /* Rápido mesmo com a órbita lenta: um sai por um lado, o outro entra pelo outro. */
+  function trocarNome(i, lado) {
+    const sai = orb.ls[orb.frente], entra = orb.ls[i]; orb.frente = i;
+    [...heroPontosEl.children].forEach((p, j) => p.classList.toggle("ativo", j === i));
+    orb.ls.forEach(o => { o.nome.inert = o !== entra; });
+    if (sai) { sai.nome.style.setProperty("--x", -lado * 70 + "px"); sai.nome.classList.remove("sim"); }
+    const n = entra.nome; n.style.transition = "none"; n.style.setProperty("--x", lado * 70 + "px"); void n.offsetWidth; n.style.transition = ""; n.classList.add("sim");
   }
   function desenharCeu(t, vai) {
     ctx.clearRect(0, 0, orb.W, orb.H);

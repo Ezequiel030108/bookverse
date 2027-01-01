@@ -7,12 +7,17 @@ site no ar (`css/style.css`, `js/main.js`, `js/loja.js`). Não muda nada na loja
 - `dados.js`: troca a imagem da vitrine pela capa oficial e manda as fotos do
   exemplar para "Fotos do exemplar", na janela do livro.
 - `app.js`: os livros em 3D. As novidades ficam à deriva numa órbita: o dedo dá o
-  embalo, ele vai se perdendo, e o nome de cada livro anda junto com ele. Nas
+  embalo e ele vai se perdendo; o nome embaixo troca rápido. Nas
   fileiras o livro do centro se alinha e os vizinhos ficam tombados, um virado
   para o outro. Na janela do livro dá para girar arrastando.
   Para mudar o ritmo da órbita: o `.12` em `corrente`, na função `orbitar`.
-- `feed.js`: "Folhear", o feed vertical. Cada livro chega girando em 3D e, para o
-  lado, vêm as fotos reais. Curtidas e comentários ficam só no aparelho.
+- `ceu.js`: o fundo. Nuvem estelar, mais estrelas e três planetas bem pequenos,
+  desenhados uma vez só; deslizam um pouco com a rolagem da página.
+- `feed.js`: "Folhear", o feed de postagens. Cada livro é um carrossel: o livro
+  em 3D com um gancho, a história em duas telas, as fotos reais e para quem é.
+  Curtidas e comentários ficam só no aparelho de quem abre.
+- `posts.js`: os textos das postagens, um por livro, escritos com IA. Livro sem
+  texto aqui aparece só com a capa e as fotos.
 - `estilo.css`: só o que muda em relação ao site.
 - `capas/`: `<id>.webp` é a capa; `<id>-verso.webp` e `<id>-lombada.webp` são
   opcionais (marque `verso` ou `lombada` no `dados.js`). Só entra imagem real da
