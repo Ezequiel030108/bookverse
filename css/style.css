@@ -3136,6 +3136,15 @@ body.tem-botton .rodape-site { padding-bottom: calc(120px + var(--safe-bottom));
   font-size: .74rem; color: var(--texto-suave);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* Celular: aperta os espaços para o @ e o número aparecerem inteiros. */
+@media (max-width: 420px) {
+  .contato-strip { padding-left: 8px; padding-right: 8px; }
+  .contato-opcao { gap: 8px; padding-left: 6px; padding-right: 6px; }
+}
+@media (max-width: 350px) {
+  .contato-icone { width: 30px; height: 30px; }
+  .contato-textos small { font-size: .68rem; }
+}
 
 /* -------- Suporte WhatsApp no menu da conta -------- */
 .cmp-item.cmp-whats svg { flex: 0 0 auto; }
