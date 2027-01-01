@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>BookVerse, protótipo 2027</title>
+<meta name="claude:search" content="Protótipo de loja de livros para celular. Livros em 3D flutuam num céu de estrelas e giram com o dedo, com carrossel, estante por categoria, menu do livro com fotos e um feed vertical de fotos com curtir e comentar. Fundo roxo de noite, estrelas amarelas e um fantasma de óculos.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0524">
+<link rel="preload" href="fontes/grandstander.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fontes/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="ceu" aria-hidden="true"><i></i><i></i></div>
+
+<header class="topo">
+  <a class="marca" href="#inicio" aria-label="BookVerse, início">
+    <img src="arte/fantasma.webp" alt="" width="32" height="48">
+    <img src="arte/titulo.webp" alt="BookVerse" width="398" height="96">
+  </a>
+  <button class="icone" id="ir-busca" type="button" aria-label="Buscar livro">
+    <svg viewBox="0 0 24 24"><path d="M10.6 4.2c3.9-.2 6.7 2.5 6.8 6.3.1 3.7-2.7 6.7-6.5 6.8-3.9.1-6.8-2.7-6.8-6.5 0-3.6 2.8-6.4 6.5-6.6ZM15.9 15.7l4.6 4.5"/></svg>
+  </button>
+  <button class="icone" id="ir-carrinho" type="button" aria-label="Abrir carrinho">
+    <svg viewBox="0 0 24 24"><path d="M5.2 8.3 18.9 8l1.2 12.2-16.2.3L5.2 8.3ZM8.6 10.6c-.3-4.3 1-6.9 3.5-7 2.4 0 3.8 2.5 3.6 6.8"/></svg>
+    <b id="conta" hidden>0</b>
+  </button>
+</header>
+
+<main id="inicio">
+  <section class="orbita" aria-label="Livros em órbita">
+    <h1>Livros novos e usados em Juazeirinho</h1>
+    <div class="abas" id="abas" role="group" aria-label="Escolher a órbita"></div>
+
+    <div class="palco" id="palco" tabindex="0" role="group" aria-label="Livro em 3D. Use as setas do teclado para trocar e Enter para abrir.">
+      <img class="voador" src="arte/fantasma.webp" alt="" aria-hidden="true">
+      <canvas id="tela"></canvas>
+      <img class="sem3d" id="sem3d" alt="" hidden>
+      <p class="dica" id="dica"><svg viewBox="0 0 90 26" aria-hidden="true"><path d="M5 15c22-9 54-10 79-2M14 6 4.5 15.2 16 22M75 5l9.5 8L74 20.5"/></svg>gire o livro com o dedo</p>
+      <div class="preco" aria-hidden="true"><svg viewBox="0 0 100 100"><path id="estrela-preco"/></svg><span id="o-preco"></span></div>
+    </div>
+
+    <div class="ficha">
+      <div class="ficha-texto" id="ficha" aria-live="polite">
+        <h2 id="o-titulo"></h2>
+        <p id="o-autor"></p>
+      </div>
+      <div class="setas">
+        <button class="icone" id="antes" type="button" aria-label="Livro anterior"><svg viewBox="0 0 24 24"><path d="M20 12.3 4.5 12M10.3 5.5 4.2 12l6.4 6.3"/></svg></button>
+        <button class="icone" id="depois" type="button" aria-label="Próximo livro"><svg viewBox="0 0 24 24"><path d="M4 11.7 19.5 12M13.7 5.5 19.8 12l-6.4 6.3"/></svg></button>
+      </div>
+      <button class="botao" id="abrir" type="button">Ver o livro</button>
+      <button class="botao vazado" id="virar" type="button">Virar e ler o verso</button>
+    </div>
+  </section>
+
+  <section class="faixa" aria-labelledby="t-folhear">
+    <div class="cabeca">
+      <h2 id="t-folhear">Folhear</h2>
+      <button class="botao" id="abrir-feed" type="button">Abrir</button>
+      <p>Os livros de perto, um por vez. Passe o dedo para cima e vá vendo.</p>
+    </div>
+    <div class="previas" id="previas"></div>
+  </section>
+
+  <section class="estante" id="estante" aria-labelledby="t-estante">
+    <div class="cabeca"><h2 id="t-estante">A estante</h2></div>
+    <label class="busca"><span class="some">Buscar por título, autor ou assunto</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 4.2c3.9-.2 6.7 2.5 6.8 6.3.1 3.7-2.7 6.7-6.5 6.8-3.9.1-6.8-2.7-6.8-6.5 0-3.6 2.8-6.4 6.5-6.6ZM15.9 15.7l4.6 4.5"/></svg>
+      <input id="busca" type="search" placeholder="Título, autor ou assunto" autocomplete="off" enterkeyhint="search"></label>
+    <div id="fileiras"></div>
+    <div class="nada" id="nada" hidden><img src="arte/fantasma-lupa.webp" alt="" width="150"><p>Esse a gente não achou. Tente só uma parte do título ou o nome do autor.</p></div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <img src="arte/fantasma-lendo.webp" alt="O fantasma da BookVerse lendo um livro" width="220" loading="lazy">
+  <div>
+    <h2>Ficou com dúvida num livro?</h2>
+    <p>Chame no Instagram <a href="https://instagram.com/mybookverse.pb" target="_blank" rel="noopener">@mybookverse.pb</a>. A gente responde e combina a entrega.</p>
+    <div class="letras" role="group" aria-label="Comparar as letras do protótipo">
+      <span>Letras do protótipo:</span>
+      <button type="button" data-letra="nova" aria-pressed="true">novas</button>
+      <button type="button" data-letra="hoje" aria-pressed="false">as de hoje</button>
+    </div>
+    <small>Protótipo para aprovar o visual. Carrinho, curtidas e comentários não saem deste aparelho.</small>
+  </div>
+</footer>
+
+<!-- Menu do livro -->
+<div class="camada" id="c-livro" role="dialog" aria-modal="true" aria-labelledby="l-titulo" hidden>
+  <div class="fundo" data-fechar></div>
+  <article class="folha">
+    <button class="fechar icone" type="button" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M5.5 5.8 18.6 18.3M18.4 5.5 5.7 18.6"/></svg></button>
+    <div class="rola">
+      <div class="galeria"><div class="fotos" id="l-fotos" tabindex="0" aria-label="Fotos do livro"></div><span class="cont" id="l-cont"></span></div>
+      <div class="minis" id="l-minis"></div>
+      <div class="dados">
+        <h2 id="l-titulo"></h2>
+        <p class="autor" id="l-autor"></p>
+        <p class="estado" id="l-estado"></p>
+        <p class="sinopse" id="l-sinopse"></p>
+      </div>
+    </div>
+    <div class="compra"><strong id="l-preco"></strong><button class="botao" id="l-por" type="button">Pôr no carrinho</button></div>
+  </article>
+</div>
+
+<!-- Folhear: feed vertical -->
+<div class="camada cheia" id="c-feed" role="dialog" aria-modal="true" aria-label="Folhear" hidden>
+  <div class="feed" id="feed" tabindex="0"></div>
+  <button class="fechar icone" type="button" data-fechar aria-label="Voltar para a loja"><svg viewBox="0 0 24 24"><path d="M20 12.3 4.5 12M10.3 5.5 4.2 12l6.4 6.3"/></svg></button>
+</div>
+
+<!-- Comentários -->
+<div class="camada" id="c-coment" role="dialog" aria-modal="true" aria-labelledby="t-coment" hidden>
+  <div class="fundo" data-fechar></div>
+  <section class="folha baixa">
+    <button class="fechar icone" type="button" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M5.5 5.8 18.6 18.3M18.4 5.5 5.7 18.6"/></svg></button>
+    <h2 id="t-coment">Comentários</h2>
+    <div class="rola" id="lista-coment"></div>
+    <form id="f-coment"><label class="some" for="novo-coment">Seu comentário</label><input id="novo-coment" maxlength="200" placeholder="O que achou desse livro?" autocomplete="off"><button class="botao" type="submit">Comentar</button></form>
+  </section>
+</div>
+
+<!-- Carrinho -->
+<div class="camada" id="c-carrinho" role="dialog" aria-modal="true" aria-labelledby="t-carrinho" hidden>
+  <div class="fundo" data-fechar></div>
+  <section class="folha baixa">
+    <button class="fechar icone" type="button" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M5.5 5.8 18.6 18.3M18.4 5.5 5.7 18.6"/></svg></button>
+    <h2 id="t-carrinho">Seu carrinho</h2>
+    <div class="rola" id="lista-carrinho"></div>
+    <div class="compra"><strong id="total"></strong><button class="botao" type="button" id="finalizar">Finalizar compra</button></div>
+  </section>
+</div>
+<p class="aviso" id="aviso" role="status"></p>
+
+<script src="../js/livros.js"></script>
+<script src="dados.js"></script>
+<script src="orbita.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
