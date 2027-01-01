@@ -17,7 +17,6 @@
    ============================================================ */
 
 const crypto = require("crypto");
-const sharp = require("sharp");
 const dados = require("./_dados");
 const { siteInterno, sitePublico, hostDaLoja } = require("./_seguranca");
 
@@ -122,6 +121,16 @@ async function abrir(chave) {
   return { token: s.token, conta: s.conta, usuario: s.usuario };
 }
 
+/* O sharp só é carregado na hora de converter. Se ele falhar, falha só a
+   publicação de imagem: a função da loja (pedidos, Pix) abre normalmente. */
+function carregarSharp() {
+  try { return require("sharp"); }
+  catch (e) {
+    console.error("Instagram: o sharp não carregou:", e && e.message);
+    throw new ErroInstagram("O conversor de imagens da loja está fora do ar. Nada foi publicado.");
+  }
+}
+
 /* ---------- Imagens ----------
    O Instagram só aceita JPEG, entre 4:5 e 1.91:1 no feed. As fotos da
    loja são WebP e em pé: aqui elas viram JPEG com uma margem na cor do
@@ -137,6 +146,7 @@ async function prepararImagem(endereco, story) {
     if (!r.ok) throw new Error(String(r.status));
     bruto = Buffer.from(await r.arrayBuffer());
   } catch (e) { throw new ErroInstagram("Não achei essa imagem na loja: " + u.pathname); }
+  const sharp = carregarSharp();
   let jpg;
   try {
     const foto = sharp(bruto).rotate(), m = await foto.metadata();
