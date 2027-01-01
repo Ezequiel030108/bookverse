@@ -10,7 +10,7 @@
   const modal = document.querySelector("#modal .modal-capa");
   const livros = new Map();              // vaga (o lugar da capa no site) -> estado do livro
   const visivel = new IntersectionObserver(es => es.forEach(e => {
-    const b = livros.get(e.target); if (b) { b.ver = e.isIntersecting; b.x = null; }
+    const b = livros.get(e.target); if (b) { b.ver = e.isIntersecting; b.x = null; b.d.classList.toggle("perto", b.ver); }
     acordar();
   }), { rootMargin: "60px" });
 
@@ -46,6 +46,9 @@
     if (b.arrasta) { b.ry.v = alvo.ry; b.ry.d = 0; } else puxar(b.ry, alvo.ry, k, a, n);
     puxar(b.rx, alvo.rx, k, a, n); puxar(b.rz, alvo.rz, k * .7, a * .85, n); puxar(b.y, alvo.y, k, a, n); puxar(b.es, alvo.es, .005, .9, n);
     const ry = b.m.caixa && !b.naJanela ? Math.max(2, b.ry.v) : b.ry.v;
+    // só existem na tela os lados que dá para ver agora
+    const g = Math.abs(volta(ry * Math.PI / 180)) * 57.3, lados = (Math.sin(ry * Math.PI / 180) < -.3 ? " sem-esq" : Math.sin(ry * Math.PI / 180) > .3 ? " sem-dir" : "") + (g < 65 ? " sem-costas" : "");
+    if (lados !== b.lados) { b.lados = lados; b.d.className = "livro3d perto" + (b.m.caixa ? " caixa" : "") + lados; }
     b.d.style.transform = `translateY(${b.y.v.toFixed(2)}px) scale(${b.es.v.toFixed(3)}) rotateZ(${b.rz.v.toFixed(2)}deg) rotateX(${b.rx.v.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
   }
 
@@ -73,14 +76,25 @@
   }
   new MutationObserver(procurar).observe(document.getElementById("catalogo"), { childList: true, subtree: true });
 
-  let rodando = false, antes = 0, sobra = 0;
-  function acordar() { if (!rodando) { rodando = true; antes = 0; requestAnimationFrame(quadro); } }
+  /* Celular mais simples: se os quadros atrasam, passa para o modo leve (metade dos
+     quadros, sempre no mesmo ritmo, e sem os enfeites caros). A velocidade não muda. */
+  let leve = false, soma = 0, conta = 0, pula = false;
+  function medirRitmo(d) {
+    if (leve || d > 200 || performance.now() < 4000) return;   // no começo ainda está carregando
+    soma += d;
+    if (++conta === 50) { if (soma / conta > 21) { leve = true; document.documentElement.classList.add("leve"); } soma = conta = 0; }
+  }
+  const coberto = () => !document.getElementById("modal").hidden || !document.getElementById("carrinho-drawer").hidden;
+  let rodando = false, antes = 0, sobra = 0, bruto = 0;
+  function acordar() { if (!rodando) { rodando = true; antes = bruto = 0; requestAnimationFrame(quadro); } }
   function quadro(t) {
-    const dt = antes ? Math.min(t - antes, 50) : 16.7; antes = t; sobra += dt;
+    if (bruto) medirRitmo(t - bruto); bruto = t;
+    if (leve && (pula = !pula)) { requestAnimationFrame(quadro); return; }
+    const dt = antes ? Math.min(t - antes, 80) : 16.7; antes = t; sobra += dt;
     const n = Math.floor(sobra / 8.33); sobra -= n * 8.33;       // mesma velocidade em tela de 60 ou 120 Hz
-    const vivos = [], meio = innerWidth / 2, vai = parado ? 0 : 1;
+    const tapado = coberto(), vivos = [], meio = innerWidth / 2, vai = parado ? 0 : 1;
     const noFeed = document.documentElement.classList.contains("feed-aberto");
-    livros.forEach((b, v) => { if (b.ver && (!noFeed || b.noFeed || b.naJanela)) vivos.push([b, v.getBoundingClientRect()]); });   // lê tudo antes de escrever
+    livros.forEach((b, v) => { if (b.ver && (b.naJanela || (!tapado && (!noFeed || b.noFeed)))) vivos.push([b, v.getBoundingClientRect()]); });   // lê tudo antes de escrever
     vivos.forEach(([b, r]) => {
       const q = 16.7 / dt, dx = b.x === null ? 0 : (r.left - b.x) * q, dy = b.x === null ? 0 : (r.top - b.yy) * q; b.x = r.left; b.yy = r.top;
       const o1 = Math.sin(t / b.t1 + b.f1) * vai, o2 = Math.sin(t / b.t2 + b.f2) * vai, H = r.height;
@@ -103,7 +117,7 @@
       }
       if (b.chao) b.chao.style.transform = `scale(${entre(.92 + b.y.v / H * 2.2, .5, 1.1).toFixed(3)})`;
     });
-    if (orb.ver && !noFeed) orbitar(t, dt, n);
+    if (orb.ver && !noFeed && !tapado) orbitar(t, dt, n);
     if (vivos.length || orb.ver) requestAnimationFrame(quadro); else rodando = false;
   }
 
@@ -135,7 +149,7 @@
   const palco = document.getElementById("orbita"), roda = palco.querySelector(".orbita-livros"), tela = palco.querySelector("canvas"), ctx = tela.getContext("2d");
   const ficha = document.getElementById("orbita-ficha"), VOLTA = Math.PI * 2;
   const orb = { ls: [], g: 0, w: 0, deriva: -1, folga: 1, destino: null, chegou: 0, frente: -1, ver: false, W: 0, H: 0, torta: .13, alta: .58 };
-  const poeira = Array.from({ length: 130 }, () => ({ a: sorte(0, VOLTA), r: sorte(.72, 1.34), h: sorte(-.05, .05), v: sorte(.012, .05), t: sorte(.5, 1.7), c: "255,255,255", f: sorte(0, 6) }));
+  const poeira = Array.from({ length: 84 }, () => ({ a: sorte(0, VOLTA), r: sorte(.72, 1.34), h: sorte(-.05, .05), v: sorte(.012, .05), t: sorte(.5, 1.7), f: sorte(0, 6) }));
   /* Câmera um pouco acima da órbita, que é levemente torta. */
   function projetar(a, raio, alt) {
     const R = orb.R * raio, X = Math.sin(a) * R, Z = Math.cos(a) * R, s = orb.P / (orb.P + orb.R - Z);
@@ -144,7 +158,7 @@
   function medirOrbita() {
     const W = palco.clientWidth, H = palco.clientHeight; if (!W) return;
     orb.W = W; orb.H = H; orb.R = Math.min(W * .56, H * 1.25); orb.P = orb.R * 1.7;
-    const dpr = Math.min(devicePixelRatio || 1, 2); tela.width = W * dpr; tela.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const dpr = Math.min(devicePixelRatio || 1, 1.5); tela.width = W * dpr; tela.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     orb.ls.forEach(o => { const a = o.b.m.caixa ? H * .4 : H * .56; tamanho(o.b, a); o.el.style.width = a * o.b.m.r + "px"; o.el.style.height = a + "px"; o.el.style.margin = `${-a / 2}px 0 0 ${-a * o.b.m.r / 2}px`; });
   }
   const passo = () => VOLTA / (orb.ls.length || 1);
@@ -180,9 +194,9 @@
       pintar(b, { ry: -s * 46 + solto * b.vira + o2 * (10 + solto * 9) + embalo * 9, rx: o3 * (6 + solto * 5),
         rz: solto * b.tomba * 1.3 + o1 * (3.8 + solto * 5) + embalo * 3, y: orb.H * o3 * .042, es: 1 }, n);
       o.el.style.transform = `translate3d(${(p.x + o2 * 10 * p.s).toFixed(1)}px,${p.y.toFixed(1)}px,0) scale(${p.s.toFixed(3)})`;
-      const z = Math.round((c + 1) * 50) + 1, luz = Math.round((.42 + .58 * Math.pow((c + 1) / 2, .8)) * 25) / 25;
+      const z = Math.round((c + 1) * 50) + 1, luz = Math.round((.42 + .58 * Math.pow((c + 1) / 2, .8)) * 10) / 10;
       if (o.z !== z) o.el.style.zIndex = o.z = z;
-      if (o.luz !== luz) { o.luz = luz; o.el.style.filter = luz > .97 ? "none" : `brightness(${luz})`; }
+      if (o.luz !== luz) { o.luz = luz; o.el.style.filter = leve || luz > .97 ? "none" : `brightness(${luz})`; }
     });
     // o nome troca de uma vez quando outro livro assume a frente (com uma folga, para não ficar indo e voltando)
     if (qual !== orb.frente && orb.ls.length) {
@@ -203,12 +217,18 @@
     [[.78, .13], [1, .34], [1.27, .12]].forEach(([r, op]) => {
       ctx.lineWidth = r === 1 ? 1.3 : 1;
       let q = projetar(0, r);
-      for (let i = 1; i <= 72; i++) { const a = i / 72 * VOLTA, p = projetar(a, r); ctx.strokeStyle = `rgba(184,158,255,${(op * (.35 + .65 * (Math.cos(a) + 1) / 2)).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke(); q = p; }
+      for (let i = 0; i < 12; i++) {            // 12 trechos, cada um com a sua transparência
+        ctx.strokeStyle = `rgba(184,158,255,${(op * (.35 + .65 * (Math.cos((i + .5) / 12 * VOLTA) + 1) / 2)).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(q.x, q.y);
+        for (let j = 1; j <= 5; j++) { q = projetar((i + j / 5) / 12 * VOLTA, r); ctx.lineTo(q.x, q.y); }
+        ctx.stroke();
+      }
     });
+    ctx.fillStyle = "#fff";
     poeira.forEach(e => {
       const a = e.a + orb.g - t / 1000 * e.v * vai, p = projetar(a, e.r, e.h), op = (.35 + .55 * Math.abs(Math.sin(t / 900 + e.f))) * (.3 + .7 * (Math.cos(a) + 1) / 2);
-      ctx.fillStyle = `rgba(${e.c},${op.toFixed(2)})`; ctx.beginPath(); ctx.arc(p.x, p.y, e.t * p.s, 0, VOLTA); ctx.fill();
+      const T = e.t * p.s; ctx.globalAlpha = op; ctx.beginPath(); ctx.arc(p.x, p.y, T, 0, VOLTA); ctx.fill();
     });
+    ctx.globalAlpha = 1;
   }
   /* O site chama montarHero com as novidades; aqui elas entram em órbita. */
   window.agendarAuto = function () {};

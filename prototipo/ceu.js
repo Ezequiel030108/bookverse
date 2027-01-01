@@ -44,7 +44,7 @@
   let larg = 0;
   function desenhar() {
     const W = innerWidth, H = longe.offsetHeight; if (!H || W === larg) return; larg = W; sem = 7 * 16807;
-    const dpr = Math.min(devicePixelRatio || 1, 2), area = W * H / 1e5, [a, b] = [longe, perto].map(t => { t.width = W * dpr; t.height = H * dpr; const c = t.getContext("2d"); c.scale(dpr, dpr); return c; });
+    const dpr = Math.min(devicePixelRatio || 1, 1.5), area = W * H / 1e5, [a, b] = [longe, perto].map(t => { t.width = W * dpr; t.height = H * dpr; const c = t.getContext("2d"); c.scale(dpr, dpr); return c; });
     nebulosa(a, W, H); estrelas(a, W, H, area * 75, .9); estrelas(b, W, H, area * 13, 1.25);
     simbolo(a, W * .88, H * .47, 11, "anel", dpr);
     simbolo(a, W * .1, H * .69, 8, "lua", dpr);

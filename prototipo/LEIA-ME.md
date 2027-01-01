@@ -17,6 +17,11 @@ site no ar (`css/style.css`, `js/main.js`, `js/loja.js`). Não muda nada na loja
 - `feed.js`: "Folhear", o feed de postagens. Cada livro é um carrossel: o livro
   em 3D com um gancho, a história em duas telas, as fotos reais e para quem é.
   Curtidas e comentários ficam só no aparelho de quem abre.
+- Entrada do Folhear (fim do `feed.js`): as fotos soltas ("Pode mexer"), que a
+  pessoa arrasta, e o botão com as fotos passando rápido. As duas usam `fotos/`,
+  miniaturas feitas das fotos reais da loja.
+- Modo leve: se os quadros atrasam, `app.js` põe a classe `leve` no site, que
+  passa a desenhar metade dos quadros e desliga os enfeites caros.
 - `posts.js`: os textos das postagens, um por livro, escritos com IA. Livro sem
   texto aqui aparece só com a capa e as fotos.
 - `estilo.css`: só o que muda em relação ao site.

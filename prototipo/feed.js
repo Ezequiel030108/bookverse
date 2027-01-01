@@ -141,17 +141,54 @@
     (mem.coments[id] = mem.coments[id] || []).push(t); guardar(); campo.value = ""; desenhar(); atualizar(); lista.scrollTop = 1e6;
   };
 
-  /* ---------- a janelinha na página: o feed rolando sozinho ---------- */
-  const janela = document.getElementById("folhear-janela"), fita = janela.querySelector(".fita"), titulo = janela.querySelector("b");
-  const amostra = embaralhar(LIVROS.filter(l => texto(l).h.length)).slice(0, 7), fala = i => { titulo.textContent = texto(amostra[i % amostra.length]).g; };
-  fita.innerHTML = amostra.concat(amostra[0]).map(l => `<img ${foto(l.fotos[0])} alt="" loading="lazy">`).join("");
-  let k = 0, naTela = false; fala(0);
-  new IntersectionObserver(e => { naTela = e[0].isIntersecting; }).observe(janela);
-  const ir = (i, anda) => { fita.style.transition = anda ? "" : "none"; fita.style.transform = `translateY(${-i * 100}%)`; };
-  if (!calmo) setInterval(() => {
-    if (!naTela || !cFeed.hidden) return;
-    if (k === amostra.length) { k = 0; ir(0, false); void fita.offsetHeight; }
-    ir(++k, true); setTimeout(() => fala(k), 520);
-  }, 4200);
-  document.querySelectorAll("[data-folhear]").forEach(b => { b.onclick = () => abrir(amostra[k % amostra.length]); });
+  /* ---------- o botão da página: fotos da loja trocando rápido ----------
+     Uma coluna por vez, seis trocas por segundo ao todo: chama a atenção, mas
+     cada pedaço da tela pisca menos de três vezes por segundo, que é o limite
+     seguro para quem tem epilepsia. Cada troca só mostra uma foto já carregada. */
+  const botao = document.getElementById("folhear"), fotos = botao.firstElementChild, colunas = innerWidth < 640 ? 3 : 5, cada = 4;
+  const amostra = embaralhar(LIVROS).slice(0, colunas * cada), vez = Array(colunas).fill(0);
+  const mini = l => "prototipo/fotos/" + l.fotos[0].replace(/^.*\/|\.\w+$/g, "") + ".webp";
+
+  /* ---------- as fotos soltas: arrasta, joga para o lado, toca para abrir ---------- */
+  const mesa = document.getElementById("mesa"), larga = innerWidth >= 640;
+  // onde cada foto para: % da largura, % da altura, inclinação
+  const lugares = larga ? [[11, 6, -9], [29, 30, 6], [46, 2, -4], [63, 32, 9], [81, 4, 5], [13, 50, 7], [47, 48, -8], [85, 46, -6]] : [[19, 2, -9], [52, 7, 5], [82, 0, 10], [20, 49, 7], [51, 53, -6], [81, 46, -11]];
+  const soltas = embaralhar(LIVROS).slice(0, lugares.length); let cima = 10;
+  function espalhar() {
+    mesa.innerHTML = soltas.map((l, i) => `<button class="solta" type="button" aria-label="Ver ${esc(l.titulo)}" style="--x:${lugares[i][0]}%;--y:${lugares[i][1]}%;--t:${3.4 + i * .37}s;--d:${-i * 1.3}s"><span><img src="${esc(mini(l))}" alt="" decoding="async"></span></button>`).join("");
+    [...mesa.children].forEach((el, i) => {
+      let x = 0, y = 0, g = lugares[i][2], p = null, moveu = false;
+      const por = () => { el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${g.toFixed(1)}deg)`; };
+      // começam empilhadas no meio e se espalham quando a pessoa chega nelas
+      if (!calmo) { const W = mesa.clientWidth, H = mesa.clientHeight; el.style.transition = "none"; el.style.transform = `translate3d(${W * (.5 - lugares[i][0] / 100)}px,${H * (.26 - lugares[i][1] / 100)}px,0) rotate(${g * 2}deg)`; void el.offsetWidth; el.style.transition = ""; }
+      por();
+      // não deixa a foto sair da mesa: o meio dela fica sempre dentro
+      const segurar = () => { const W = mesa.clientWidth, H = mesa.clientHeight, a = el.offsetLeft + el.offsetWidth / 2, b = el.offsetTop + el.offsetHeight / 2; x = Math.min(W - 24 - a, Math.max(24 - a, x)); y = Math.min(H - 50 - b, Math.max(50 - b, y)); };
+      el.addEventListener("pointerdown", e => { p = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, vx: 0, vy: 0 }; moveu = false; });
+      el.addEventListener("pointermove", e => {
+        if (!p || p.id !== e.pointerId) return;
+        if (!moveu) { if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 7) return; moveu = true; el.setPointerCapture(e.pointerId); el.classList.add("pega"); el.style.zIndex = ++cima; }
+        const dx = e.clientX - p.x, dy = e.clientY - p.y, h = Math.max(4, e.timeStamp - p.t);
+        x += dx; y += dy; g += dx * .05; p.vx = p.vx * .5 + dx / h * .5; p.vy = p.vy * .5 + dy / h * .5; p.x = e.clientX; p.y = e.clientY; p.t = e.timeStamp; por();
+      });
+      const largar = e => { if (!p) return; const v = e.timeStamp - p.t > 90 ? 0 : 190; el.classList.remove("pega"); if (moveu) { x += p.vx * v; y += p.vy * v; g = Math.max(-22, Math.min(22, g + p.vx * v * .06)); segurar(); por(); } p = null; };
+      el.addEventListener("pointerup", largar); el.addEventListener("pointercancel", largar);
+      el.onclick = () => { if (moveu) { moveu = false; return; } abrir(soltas[i]); };
+    });
+  }
+  new IntersectionObserver(es => { const ver = es[es.length - 1].intersectionRatio > .25; if (ver && !mesa.children.length) espalhar(); mesa.classList.toggle("viva", ver); }, { threshold: [0, .3] }).observe(mesa);
+
+  let relogio = 0, c = 0, carregou = false;
+  function trocar() {
+    const imgs = fotos.children[c].children, prox = (vez[c] + 1) % imgs.length;
+    if (imgs[prox].complete && imgs[prox].naturalWidth) { imgs[vez[c]].className = ""; imgs[prox].className = "sim"; vez[c] = prox; }
+    c = (c + 1) % colunas;
+  }
+  new IntersectionObserver(es => {
+    const ver = es[es.length - 1].isIntersecting; clearInterval(relogio);
+    if (ver && !carregou) { carregou = true; fotos.innerHTML = vez.map((_, i) => "<i>" + amostra.slice(i * cada, i * cada + cada).map((l, j) => `<img src="${esc(mini(l))}" alt="" decoding="async"${j ? "" : ' class="sim"'}>`).join("") + "</i>").join(""); }
+    if (ver && !calmo) relogio = setInterval(() => { if (cFeed.hidden && !document.hidden) trocar(); }, 170);
+  }, { rootMargin: "120px" }).observe(botao);
+  // abre no livro que estava debaixo do dedo
+  botao.onclick = e => { const r = botao.getBoundingClientRect(), i = e.clientX ? Math.min(colunas - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * colunas))) : 0; abrir(amostra[i * cada + vez[i]]); };
 })();
