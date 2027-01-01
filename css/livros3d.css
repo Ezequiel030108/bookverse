@@ -1,9 +1,11 @@
-/* Só o que o protótipo acrescenta ao css/style.css do site: os livros em 3D. */
+/* Livros em 3D, órbita das novidades, Folhear e o céu. Vem depois do style.css. */
 .capa.vaga3d,.modal-capa.vaga3d,.card-livro:hover .capa.vaga3d{position:relative;overflow:visible;border-radius:0;box-shadow:none;background:none;display:grid;place-items:center;perspective:850px;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .livro3d{position:relative;align-self:end;margin-bottom:3%;width:var(--l);height:var(--a);transform-style:preserve-3d;will-change:transform}
 .astro .livro3d{margin:0}
-.livro3d>*,.livro3d>img{position:absolute;display:block;backface-visibility:hidden}
-.livro3d>img,.capa .livro3d>img{inset:0;width:100%;height:100%;object-fit:fill;transform:translateZ(calc(var(--e)/2));border-radius:1px 3px 3px 1px;-webkit-user-drag:none}
+.fileira-grade .card-livro{min-width:0}
+.fileira-grade .vaga3d{grid-template:100%/100%}
+.livro3d>*,.livro3d>.frente{position:absolute;display:block;backface-visibility:hidden}
+.livro3d>.frente,.capa .livro3d>.frente{inset:0;width:100%;height:100%;object-fit:fill;transform:translateZ(calc(var(--e)/2));border-radius:1px 3px 3px 1px;-webkit-user-drag:none}
 .livro3d>img.costas,.livro3d>.costas{inset:0;background:var(--cor);transform:rotateY(180deg) translateZ(calc(var(--e)/2));border-radius:3px 1px 1px 3px}
 .livro3d .lomb{left:0;top:0;height:100%;width:var(--e);background:linear-gradient(90deg,rgb(0 0 0/.3),rgb(0 0 0/.06) 60%,rgb(0 0 0/.22)),var(--img,none) 0 0/100% 100%,var(--cor);transform:translateX(-50%) rotateY(-90deg)}
 .livro3d .pag{right:1px;top:0;height:100%;width:var(--e);background:repeating-linear-gradient(90deg,#d9cfb8 0 1px,#f1ead8 1px 3px);transform:translateX(50%) rotateY(90deg)}
@@ -24,7 +26,8 @@
 .gira-dica button{min-height:44px;padding:0 6px;font:inherit;font-weight:600;color:var(--lavanda-clara);text-decoration:underline;text-underline-offset:4px}
 
 /* ---------- novidades em órbita ---------- */
-.hero-vitrine{display:none}
+/* se o js/livros3d.js não carregar, o index.html tira o "em3d" e volta o carrossel */
+.em3d .hero-vitrine,html:not(.em3d) :is(.orbita,.orbita-ficha,.folhear){display:none}
 .hero-faixa{border:0;background:none;padding:0 0 6px;overflow:clip}
 .hero-cabecalho{padding-bottom:0}
 .orbita{position:relative;z-index:1;height:clamp(360px,102vw,480px);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;isolation:isolate}
@@ -47,9 +50,9 @@
 }
 
 /* ---------- folhear ---------- */
-.folhear{position:relative;z-index:1;max-width:760px;margin:30px auto 26px;padding:0 16px}
+.folhear{position:relative;z-index:1;max-width:520px;margin:20px auto 18px;padding:0 34px}
 .modo-busca .folhear{display:none}
-.bt-folhear{position:relative;display:block;width:100%;height:122px;padding:0;border-radius:61px;background:#efe9ff;box-shadow:0 0 0 3px #fff,0 0 34px 6px rgb(165 130 255/.55);-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.bt-folhear{position:relative;display:block;width:100%;height:74px;padding:0;border-radius:37px;background:#efe9ff;box-shadow:0 0 0 2px rgb(255 255 255/.85),0 0 18px 1px rgb(165 130 255/.32);-webkit-tap-highlight-color:transparent;transition:transform .15s}
 .bt-folhear:active{transform:scale(.97)}
 .bt-folhear:focus-visible{outline:3px solid var(--estrela);outline-offset:6px}
 .folhear-fotos{position:absolute;inset:0;display:flex;border-radius:inherit;overflow:hidden}
@@ -57,7 +60,7 @@
 .folhear-fotos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;visibility:hidden}
 .folhear-fotos img.sim{visibility:visible}
 .folhear-fotos::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 46% 62% at 50% 50%,rgb(255 255 255/.8) 22%,rgb(255 255 255/0))}
-.folhear b{position:relative;font:800 clamp(2.5rem,12vw,3.3rem)/1 'Playfair Display',Georgia,serif;color:#000;letter-spacing:-.01em}
+.folhear b{position:relative;font:800 clamp(1.7rem,7.6vw,2.05rem)/1 'Playfair Display',Georgia,serif;color:#000;letter-spacing:-.01em}
 .feed::-webkit-scrollbar,.fotos::-webkit-scrollbar{display:none}
 .camada{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;background:var(--noite-profunda)}
 .camada[hidden]{display:none}
@@ -121,17 +124,6 @@ html.feed-aberto,html.feed-aberto body{overflow:hidden!important}
 .lendo .pausa{opacity:0}
 .salto{position:absolute;z-index:3;width:140px!important;height:140px!important;margin:-70px;pointer-events:none;fill:var(--estrela)!important;stroke:none!important;animation:salto .8s both}
 @keyframes salto{0%{transform:scale(.2);opacity:0}35%{transform:scale(1.1);opacity:1}65%{transform:scale(1);opacity:1}100%{transform:scale(1.15) translateY(-50px);opacity:0}}
-.folha-fundo{z-index:95;background:rgb(6 3 24/.72)}
-.folha{width:100%;max-width:520px;max-height:82%;display:flex;flex-direction:column;border-radius:20px 20px 0 0;background:var(--noite);border-top:1px solid var(--vidro-borda);animation:folha .26s cubic-bezier(.2,.9,.3,1)}
-@keyframes folha{from{transform:translateY(40%);opacity:.3}}
-.folha header{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 4px 20px}
-.folha h2{margin:0;font:700 1.25rem 'Playfair Display',Georgia,serif}
-.folha header button{width:46px;height:46px;display:grid;place-items:center;color:var(--lavanda-clara)}
-.folha-rola{overflow-y:auto;overscroll-behavior:contain;min-height:120px;padding:4px 20px calc(20px + env(safe-area-inset-bottom));color:var(--lavanda-clara)}
-.coment{display:flex;justify-content:space-between;gap:12px;align-items:start}.coment p{margin:8px 0;overflow-wrap:anywhere}.coment b{display:block;color:var(--estrela)}
-.coment button{min-height:44px;font-size:.84rem;color:var(--lavanda);text-decoration:underline;text-underline-offset:3px}
-.folha form{display:flex;gap:8px;padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
-.folha input{flex:1;min-width:0;height:46px;padding:0 16px;border-radius:23px;border:1px solid var(--vidro-borda);background:var(--noite-profunda);color:#fff;font-size:16px}
 
 /* ---------- janela do livro: a descrição aparece logo ---------- */
 @media(max-width:699px){
@@ -162,3 +154,19 @@ html.feed-aberto,html.feed-aberto body{overflow:hidden!important}
 .livro3d:not(.perto){visibility:hidden}
 .livro3d.sem-esq .lomb,.livro3d.sem-dir .pag,.livro3d.sem-costas>.costas{display:none}
 html.leve body::before,html.leve body::after,html.leve .ceu-perto{animation:none!important}
+/* livro sem capa oficial: a foto do exemplar flutua como um cartão */
+.livro3d.foto>.frente,.livro3d.foto>.costas{border-radius:9px;object-fit:cover}
+.livro3d.foto>.lomb,.livro3d.foto>.pag,.livro3d.foto>.cima,.livro3d.foto>.baixo{display:none}
+
+/* ---------- aviso "adicionar à tela inicial" (js/instalar.js) ---------- */
+.instalar{position:fixed;z-index:55;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 4px 10px 12px;border-radius:16px;background:#251859;border:1px solid var(--vidro-borda);box-shadow:0 10px 30px rgb(0 0 0/.45);color:#fff;animation:sobe .35s cubic-bezier(.2,.8,.3,1)}
+.instalar img{flex:none;width:46px;height:46px;border-radius:11px}
+.instalar p{flex:1;min-width:0;margin:0;font-size:.84rem;line-height:1.4;color:var(--lavanda-clara)}
+.instalar b{display:block;font-size:.95rem;color:#fff}
+.instalar span svg{width:17px;height:17px;vertical-align:-3px;margin:0 1px}
+.instalar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.instalar-sim{flex:none;min-height:44px;padding:0 14px;border-radius:10px;background:var(--estrela);color:#1b1002;font-weight:700;font-size:.9rem}
+.instalar-nao{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--lavanda)}
+@keyframes sobe{from{transform:translateY(120%)}}
+@media(prefers-reduced-motion:reduce){.instalar{animation:none}}
+.livro3d>.frente.capa-fallback{display:flex}

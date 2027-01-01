@@ -1,8 +1,12 @@
-/* Protótipo: carrinho, busca, janela do livro e preços são os do site (js/).
-   Aqui entram os livros em 3D: a órbita das novidades, as fileiras e a janela. */
+/* ============================================================
+   BOOKVERSE — LIVROS EM 3D
+   ------------------------------------------------------------
+   Transforma as capas que o js/main.js desenha em livros que flutuam:
+   as novidades em órbita, as fileiras e a janela do livro.
+   Qual capa cada livro usa fica em js/capas3d.js. Não precisa mexer aqui.
+   ============================================================ */
 (function () {
   "use strict";
-  const porCapa = new Map(LIVROS.map(l => [l.imagem, l]));
   const parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const entre = (v, a, b) => Math.max(a, Math.min(b, v));
   const sorte = (a, b) => a + Math.random() * (b - a);
@@ -14,21 +18,26 @@
     acordar();
   }), { rootMargin: "60px" });
 
+  const modelo = l => Capas3D.de(idLivro(l));
+  /* A mesma capa que a loja desenha (oficial, foto ou a letra inicial). */
+  const capa = l => { const t = document.createElement("template"); t.innerHTML = capaHTML(l, false).trim(); return t.content.firstElementChild; };
+
   /* ---------- o livro: seis faces; foto real onde existe ---------- */
   const fundo = u => `url("${new URL(u, document.baseURI).href}")`;
   let par = 0;
   function criar(m, img) {
     const d = document.createElement("div");
-    d.className = "livro3d" + (m.caixa ? " caixa" : "");
+    const tipo = m.caixa ? " caixa" : m.foto ? " foto" : "";
+    d.className = "livro3d" + tipo;
     d.style.setProperty("--cor", m.cor);
     if (m.lombada) d.style.setProperty("--img", fundo(m.lombada));
     if (m.tampo) d.style.setProperty("--tampo", fundo(m.tampo));
     d.innerHTML = (m.verso ? `<img class="costas" src="${m.verso}" alt="" loading="lazy">` : '<i class="costas"></i>') +
       '<i class="lomb"></i><i class="pag"></i><i class="cima"></i><i class="baixo"></i>';
-    img.draggable = false; d.appendChild(img);
+    img.draggable = false; img.classList.add("frente"); d.appendChild(img);
     const lado = par++ % 2 ? 1 : -1, mola = v => ({ v, d: 0 });
     // cada livro tem jeito próprio: inclinação, altura, ritmo e "peso" diferentes
-    return { d, m, ry: mola(0), rx: mola(0), rz: mola(0), y: mola(0), es: mola(1), giro: 0, x: null, yy: 0, toque: null, ver: false,
+    return { d, m, tipo, ry: mola(0), rx: mola(0), rz: mola(0), y: mola(0), es: mola(1), giro: 0, x: null, yy: 0, toque: null, ver: false,
       tomba: lado * sorte(4, 9), sobe: lado * sorte(.02, .055), vira: sorte(-12, 12),
       f1: sorte(0, 6.3), f2: sorte(0, 6.3), t1: sorte(1300, 2000), t2: sorte(2100, 3300), k: sorte(.0022, .0038), a: sorte(.5, .65) };
   }
@@ -48,16 +57,15 @@
     const ry = b.m.caixa && !b.naJanela ? Math.max(2, b.ry.v) : b.ry.v;
     // só existem na tela os lados que dá para ver agora
     const g = Math.abs(volta(ry * Math.PI / 180)) * 57.3, lados = (Math.sin(ry * Math.PI / 180) < -.3 ? " sem-esq" : Math.sin(ry * Math.PI / 180) > .3 ? " sem-dir" : "") + (g < 65 ? " sem-costas" : "");
-    if (lados !== b.lados) { b.lados = lados; b.d.className = "livro3d perto" + (b.m.caixa ? " caixa" : "") + lados; }
+    if (lados !== b.lados) { b.lados = lados; b.d.className = "livro3d perto" + b.tipo + lados; }
     b.d.style.transform = `translateY(${b.y.v.toFixed(2)}px) scale(${b.es.v.toFixed(3)}) rotateZ(${b.rz.v.toFixed(2)}deg) rotateX(${b.rx.v.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
   }
 
   /* ---------- fileiras e janela: a capa chapada vira o livro ---------- */
   function montar(vaga) {
-    const img = vaga.querySelector("img");
+    const img = vaga.querySelector("[data-livro]");
     if (!img || vaga.querySelector(".livro3d")) return;
-    const l = porCapa.get(img.getAttribute("src")); if (!l) return;
-    const b = criar(l.m3d, img); b.chao = document.createElement("i"); b.chao.className = "chao";
+    const b = criar(Capas3D.de(img.dataset.livro), img); b.chao = document.createElement("i"); b.chao.className = "chao";
     vaga.prepend(b.chao, b.d); vaga.classList.add("vaga3d");
     livros.set(vaga, b); medir(vaga); visivel.observe(vaga);
   }
@@ -138,8 +146,7 @@
   /* ---------- usado pelo feed (feed.js) ---------- */
   window.BV3D = {
     por(vaga, l) {
-      const img = new Image(); img.src = l.imagem; img.alt = "Capa de " + l.titulo;
-      const b = criar(l.m3d, img); b.noFeed = true; b.vez = 0; b.ligado = false; b.ry.v = -60; vaga.appendChild(b.d); livros.set(vaga, b);
+      const b = criar(modelo(l), capa(l)); b.noFeed = true; b.vez = 0; b.ligado = false; b.ry.v = -60; vaga.appendChild(b.d); livros.set(vaga, b);
       tamanho(b, Math.min(vaga.clientHeight * .42, vaga.clientWidth * .6 / b.m.r / (b.m.caixa ? 1.25 : 1))); visivel.observe(vaga);
     },
     // o vídeo diz quando o livro aparece e para que lado ele vira
@@ -237,15 +244,15 @@
   window.irParaHero = function (i) { if (orb.ls.length) { const k = orb.destino === null ? Math.max(0, orb.frente) : Math.round(-orb.destino / passo()); irPara(k + (i > heroIndice ? 1 : -1)); } };
   let assinatura = "";
   window.montarHero = function (ls, temSemana) {
-    hero.hidden = !ls.length; heroPalco.innerHTML = "";
+    hero.hidden = !ls.length; heroPalco.innerHTML = ""; heroNav.style.visibility = ls.length < 2 ? "hidden" : "";
     if (temSemana !== undefined) { heroTitulo.textContent = temSemana ? "Novidades da Semana" : "Livros Novos"; heroEyebrow.textContent = temSemana ? "Acabou de chegar" : "Da nossa estante"; }
-    const nova = ls.map(idLivro).join(); if (nova === assinatura || !ls.length) { medirOrbita(); return; }
+    const nova = JSON.stringify(ls.map(l => [idLivro(l), l.titulo, l.autor, l.imagem, precoHeroHTML(l)])); heroLista = ls; if (nova === assinatura || !ls.length) { medirOrbita(); return; }
     assinatura = nova; roda.innerHTML = ficha.innerHTML = heroPontosEl.innerHTML = ""; orb.frente = -1; orb.destino = null; orb.folga = 1;
     orb.g = parado ? 0 : 1.5; orb.w = parado ? 0 : -1.55;       // já chega em movimento e vai perdendo o embalo
     orb.ls = ls.map((l, i) => {
-      const el = document.createElement("div"), img = new Image(); img.src = l.imagem; img.alt = "Capa de " + l.titulo;
+      const el = document.createElement("div");
       el.className = "astro"; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", l.titulo);
-      const b = criar(l.m3d, img); el.appendChild(b.d); roda.appendChild(el);
+      const b = criar(modelo(l), capa(l)); el.appendChild(b.d); roda.appendChild(el);
       b.k = sorte(.0009, .0016); b.a = sorte(.7, .9); b.raio = sorte(-.07, .1);
       const nome = document.createElement("div"); nome.className = "orbita-nome";
       nome.innerHTML = `<div class="titulo"><h3 class="hero-livro-titulo">${esc(l.titulo)}</h3></div><p class="hero-livro-autor">${esc(l.autor)}</p>
@@ -310,13 +317,5 @@
   modal.addEventListener("click", e => { if (arrastou) { e.stopPropagation(); e.preventDefault(); arrastou = false; } }, true);
   botao.onclick = () => { const b = livros.get(modal); if (!b) return; const v = Math.round(b.giro / 360) * 360; b.giro = noVerso(b) ? v : v - 180 - BASE - 12; rotulo(b); };
   procurar();
-
-  /* ---------- o que precisa do servidor só avisa ---------- */
-  document.addEventListener("click", e => {
-    const a = e.target.closest("a[href]"), b = e.target.closest("#modal-comprar,#modal-compartilhar,[data-enviar]");
-    if (!b && (!a || /^https?:/.test(a.getAttribute("href")))) return;
-    e.preventDefault(); e.stopPropagation();
-    if (a && a.classList.contains("marca")) return scrollTo({ top: 0, behavior: "smooth" });
-    window.lojaToast && window.lojaToast("Isso não funciona no protótipo");
-  }, true);
+  window.BV3D.pronto = true;
 })();

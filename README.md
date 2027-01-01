@@ -52,7 +52,8 @@ projeto livros/
 ├── firestore.rules    ← regras do banco (quem pode ler/gravar o quê)
 ├── testes/            ← testes automáticos (rodam sozinhos em cada PR)
 ├── css/
-│   └── style.css      ← o visual do site (cores, estante, etc.)
+│   ├── style.css      ← o visual do site (cores, estante, etc.)
+│   └── livros3d.css   ← livros em 3D, Folhear, céu e aviso de instalar
 ├── js/
 │   ├── livros.js      ← 👈 É AQUI QUE VOCÊ EDITA OS LIVROS
 │   ├── config.js      ← 👈 É AQUI QUE VOCÊ LIGA PIX, FRETE, LOGIN
@@ -64,6 +65,12 @@ projeto livros/
 │   ├── avisos.js      ← chama os avisos ao cliente (não precisa mexer)
 │   ├── main.js        ← lógica da vitrine (não precisa mexer)
 │   ├── loja.js        ← carrinho lateral da vitrine (não precisa mexer)
+│   ├── capas3d.js     ← 👈 QUAL CAPA OFICIAL cada livro usa na vitrine
+│   ├── historias.js   ← 👈 AS FALAS DOS VÍDEOS do Folhear
+│   ├── livros3d.js    ← faz os livros flutuarem em 3D (não precisa mexer)
+│   ├── folhear.js     ← os vídeos curtos e o botão Folhear (não precisa mexer)
+│   ├── ceu.js         ← as estrelas do fundo (não precisa mexer)
+│   ├── instalar.js    ← o aviso "adicionar à tela inicial" (não precisa mexer)
 │   ├── checkout.js    ← lógica do pagamento (não precisa mexer)
 │   ├── finalizar.js   ← carrinho vindo do catálogo do Meta (não precisa mexer)
 │   └── vendor/
@@ -71,6 +78,8 @@ projeto livros/
 ├── img/               ← coloque aqui as fotos das capas (.jpg); a loja mostra
 │                         a versão .webp, criada sozinha na publicação
 │                         (scripts/gerar-webp.js)
+│   ├── capas/         ← capas oficiais (.webp) da vitrine em 3D
+│   └── mini/          ← fotos pequenas que passam no botão Folhear
 └── README.md          ← este guia
 ```
 
@@ -954,6 +963,45 @@ continua no painel — apague-o por lá quando puder.
 
 **Tamanho recomendado da capa:** cerca de 400x600 pixels (formato vertical).
 Pode ser `.jpg`, `.png` ou `.webp`.
+
+---
+
+## 🪐 Livros em 3D, Folhear e tela inicial
+
+**Livro novo não precisa de nada.** Cadastrou no painel, ele já entra na
+vitrine flutuando com a própria foto e já ganha um vídeo no Folhear, com o
+título e o começo da sinopse. O que está abaixo só deixa mais caprichado.
+
+### Usar a capa oficial na vitrine
+
+1. Salve a capa da **mesma edição**, só a frente, em `img/capas/nome.webp`
+   (uns 720 pixels de altura) e uma miniatura em `img/mini/nome.webp`
+   (260x300).
+2. Em `js/capas3d.js`, copie uma linha e troque o id (o fim do link do livro),
+   o nome do arquivo, a proporção (`r` = largura ÷ altura) e a cor da lombada.
+
+A foto real do exemplar vai sozinha para "Fotos do exemplar", na janela do
+livro. Só entra imagem real: sem foto da lombada, fica a cor lisa.
+
+### Escrever a fala do vídeo
+
+Em `js/historias.js`, um roteiro por livro: `g` é a primeira frase, `h` é a
+história (duas partes) e `f` é para quem é o livro.
+
+### Aviso "adicionar à tela inicial"
+
+Aparece só no celular, depois de alguns segundos e de rolar a página. No
+Android tem o botão "Adicionar"; no iPhone a Apple não permite o botão, então
+o aviso ensina o caminho. Quem fecha só vê de novo em 30 dias. Dentro do
+navegador do Instagram ou do Facebook ele não aparece, porque lá não funciona.
+
+### Celular fraco
+
+Se o aparelho não dá conta, a página desliga sozinha os enfeites pesados
+(classe `leve`). Se o `js/livros3d.js` não carregar, volta o carrossel antigo.
+
+> Depois de mudar um arquivo de `js/` ou `css/`, aumente o número do `?v=`
+> dele no `index.html`, para o celular dos clientes buscar a versão nova.
 
 ---
 
