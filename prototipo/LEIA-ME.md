@@ -1,17 +1,22 @@
 # Protótipo 2027 do site
 
-O visual é o do site no ar: a página é uma cópia da `index.html` e usa os mesmos
-`css/style.css`, `js/main.js`, `js/loja.js` e companhia. Não muda nada na loja.
+Usa as cores, as letras, o cabeçalho, a busca, o carrinho e a janela do livro do
+site no ar (`css/style.css`, `js/main.js`, `js/loja.js`). Não muda nada na loja.
 
 - `index.html`: cópia da do site, sem login, medição nem leitura do Firebase.
 - `dados.js`: troca a imagem da vitrine pela capa oficial e manda as fotos do
   exemplar para "Fotos do exemplar", na janela do livro.
-- `estilo.css` e `app.js`: os livros em 3D. No carrossel e nas fileiras eles
-  flutuam, giram conforme a fileira desliza e inclinam para onde o dedo toca. Na
-  janela do livro dá para girar arrastando; quem tem foto do verso gira inteiro.
+- `app.js`: os livros em 3D. As novidades giram em órbita (sozinhas ou com o
+  dedo); nas fileiras o livro do centro se alinha e os vizinhos ficam tombados,
+  um virado para o outro; na janela do livro dá para girar arrastando.
+- `feed.js`: "Folhear", o feed vertical com as fotos dos exemplares. Curtidas e
+  comentários ficam só no aparelho de quem abre.
+- `estilo.css`: só o que muda em relação ao site.
 - `capas/`: `<id>.webp` é a capa; `<id>-verso.webp` e `<id>-lombada.webp` são
   opcionais (marque `verso` ou `lombada` no `dados.js`). Só entra imagem real da
   mesma edição: nada de texto inventado. Sem lombada, fica a cor lisa.
+  O box usa as fotos da loja: frente, lateral esquerda e tampo (`-tampo.webp`);
+  a lateral direita e o fundo não têm foto, por isso ele não gira até lá.
   As capas oficiais vieram da Amazon, pelo ISBN. Ainda usam recorte da foto da
   loja: box As Crônicas de Gelo e Fogo, A Estrada do Futuro, Marketing 4.0,
   Memórias Quase Póstumas, Paredes da Memória e Quer? Levanta e Pega!

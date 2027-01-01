@@ -4,11 +4,11 @@
      - as fotos do exemplar da loja vão para "Fotos do exemplar", que já existe
        na janela do livro.
    Campos: r = largura/altura, e = espessura/altura, cor = cor da lombada,
-   caixa = é um box, verso/lombada = 1 quando existe a foto real.
+   caixa = é um box, verso/lombada/tampo = 1 quando existe a foto real.
    Entram só os livros que estavam à venda no site em 01/01/2027. */
 (function () {
   const MODELOS = {
-    "box-cronicas-de-gelo-e-fogo-pocket": {"r":0.95,"e":0.66,"cor":"#25242a","caixa":1},
+    "box-cronicas-de-gelo-e-fogo-pocket": {"r":0.97,"e":0.66,"cor":"#2b2a30","caixa":1,"lombada":1,"tampo":1},
     "o-curioso-caso-de-benjamin-button": {"r":0.683,"e":0.13,"cor":"#040405"},
     "como-evitar-preocupacoes": {"r":0.696,"e":0.13,"cor":"#ef3741"},
     "aristoteles-a-politica": {"r":0.674,"e":0.13,"cor":"#00437a","verso":1},
@@ -40,7 +40,7 @@
     const c = "prototipo/capas/" + id;
     l.fotos = fotos;
     l.imagem = c + ".webp";
-    l.m3d = Object.assign({ frente: c + ".webp" }, m, { verso: m.verso && c + "-verso.webp", lombada: m.lombada && c + "-lombada.webp" });
+    l.m3d = Object.assign({ frente: c + ".webp" }, m, { verso: m.verso && c + "-verso.webp", lombada: m.lombada && c + "-lombada.webp", tampo: m.tampo && c + "-tampo.webp" });
     return true;
   });
   LIVROS.splice(0, LIVROS.length, ...meus);

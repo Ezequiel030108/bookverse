@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no" />
   <title>BookVerse, protótipo 2027</title>
-  <meta name="claude:search" content="Protótipo da loja de livros BookVerse com o mesmo visual do site no ar: céu estrelado roxo, carrossel de novidades e fileiras de capas por gênero. As capas são as oficiais, os livros aparecem em 3D, flutuando e girando com o toque, e as fotos do exemplar ficam na janela de cada livro.">
+  <meta name="claude:search" content="Protótipo da loja de livros BookVerse: as novidades giram em órbita em 3D sobre o céu estrelado, as fileiras por gênero alinham o livro do centro e inclinam os vizinhos, e a seção Folhear é um feed vertical com as fotos dos exemplares, curtidas e comentários.">
   <meta name="robots" content="noindex">
   <base href="../">
   <link rel="icon" type="image/png" href="img/logo-96.png">
@@ -130,6 +130,12 @@
     </div>
     <!-- A faixa estrelada: só o carrossel dentro dela -->
     <div class="hero-faixa">
+      <!-- No lugar do carrossel chapado: os livros em órbita (prototipo/app.js) -->
+      <div class="orbita" id="orbita">
+        <canvas aria-hidden="true"></canvas>
+        <div class="orbita-livros"></div>
+      </div>
+      <div class="orbita-ficha" id="orbita-ficha"></div>
       <div class="hero-vitrine">
         <div class="hero-janela" id="hero-janela">
           <div class="hero-palco" id="hero-palco">
@@ -164,6 +170,15 @@
       <div class="hero-pontos" id="hero-pontos" aria-label="Progresso das novidades"></div>
       <button class="hero-seta hero-prox" type="button" aria-label="Próxima novidade">&#8250;</button>
     </div>
+  </section>
+
+  <!-- ===== FOLHEAR (feed vertical de fotos, prototipo/feed.js) ===== -->
+  <section class="folhear" aria-labelledby="folhear-titulo">
+    <div class="fileira-cabecalho">
+      <h2 class="fileira-titulo" id="folhear-titulo">Folhear</h2>
+      <p>As fotos dos nossos livros, um atrás do outro. Abra e vá rolando.</p>
+    </div>
+    <div class="folhear-trilho" id="folhear-trilho"></div>
   </section>
 
   <!-- ===== CATÁLOGO (fileiras) ===== -->
@@ -345,5 +360,6 @@
   <script src="js/main.js"></script>
   <script src="js/loja.js"></script>
   <script src="prototipo/app.js"></script>
+  <script src="prototipo/feed.js"></script>
 </body>
 </html>
