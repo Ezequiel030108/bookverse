@@ -75,7 +75,7 @@
   /* Na primeira vez, o carrossel dá uma espiada para o lado para mostrar que tem mais. */
   function espiar() {
     if (calmo || mem.viu) return; mem.viu = 1; guardar();
-    setTimeout(() => { const p = posts[0]; if (!p || !p.cheio || p.fs.scrollLeft) return; p.fs.animate([{ transform: "none" }, { transform: "translateX(-64px)", offset: .45 }, { transform: "none" }], { duration: 1100, easing: "ease-in-out" }); }, 1400);
+    setTimeout(() => { const p = posts[0]; if (!p || !p.cheio || p.fs.scrollLeft) return; [...p.fs.children].slice(0, 2).forEach(q => q.animate([{ transform: "none" }, { transform: "translateX(-64px)", offset: .45 }, { transform: "none" }], { duration: 1100, easing: "ease-in-out" })); }, 1400);
   }
 
   /* ---------- abrir e fechar (o "voltar" do celular fecha a de cima) ---------- */
