@@ -371,6 +371,29 @@
           </div>
           <div id="camp-progresso" class="camp-progresso" hidden aria-live="polite"></div>
         </form>
+
+        <!-- Ligar o Instagram no Claude (js/instagram-painel.js) -->
+        <details id="ig-caixa" class="admin-add" style="margin-top:22px">
+          <summary><span>Instagram no Claude</span></summary>
+          <div class="admin-add-form">
+            <p class="conta-ajuda" id="ig-ligado" hidden></p>
+            <div class="campo">
+              <label for="ig-chave">Chave de acesso da Meta</label>
+              <input type="password" id="ig-chave" autocomplete="off" spellcheck="false" />
+              <small class="campo-dica">Cole a chave gerada no site da Meta. Ela fica guardada só no servidor da loja. O passo a passo está no README.</small>
+            </div>
+            <button type="button" id="ig-ligar" class="botao-loja botao-loja-primario">Conectar</button>
+            <small class="campo-dica" id="ig-dica" aria-live="polite" hidden></small>
+            <div class="campo" id="ig-pronto" hidden>
+              <label for="ig-endereco">Endereço para colar no Claude</label>
+              <input type="text" id="ig-endereco" readonly />
+              <small class="campo-dica">Ele aparece só desta vez. Não mande para ninguém: quem tiver esse endereço consegue publicar e ler as mensagens do Instagram da loja.</small>
+              <button type="button" id="ig-copiar" class="botao-loja botao-loja-secundario">Copiar endereço</button>
+            </div>
+            <button type="button" id="ig-novo" class="botao-loja botao-loja-secundario" hidden>Criar outro endereço</button>
+            <button type="button" id="ig-sair" class="botao-loja botao-loja-secundario" hidden>Desconectar</button>
+          </div>
+        </details>
       </section>
 
       <!-- Painel: administração (só para e-mails de admin) -->
@@ -534,5 +557,6 @@
   <script src="js/precos.js?v=promo2"></script>
   <script src="js/cart.js"></script>
   <script src="js/conta.js?v=leve1"></script>
+  <script src="js/instagram-painel.js?v=1"></script>
 </body>
 </html>
