@@ -11,12 +11,15 @@
 
    A chave vale 60 dias. Aqui ela é renovada sozinha quando é usada e
    já tem mais de 7 dias.
+
+   Os endereços daqui usam o *.web.app: o www redireciona para o domínio
+   sem www, e redirecionamento quebra a chamada do conector.
    ============================================================ */
 
 const crypto = require("crypto");
 const sharp = require("sharp");
 const dados = require("./_dados");
-const { siteInterno, sitePublico } = require("./_seguranca");
+const { siteInterno, sitePublico, hostDaLoja } = require("./_seguranca");
 
 const VERSAO = "v27.0";
 const DIA = 24 * 60 * 60 * 1000;
@@ -76,14 +79,14 @@ async function conectar(token) {
   const u = await quemSou(token);
   const chave = crypto.randomBytes(32).toString("hex");
   await doc().set({ token, conta: String(u.user_id), usuario: String(u.username || ""), desde: Date.now(), chave: resumo(chave) });
-  return { usuario: u.username, url: sitePublico() + "/api/instagram-mcp/" + chave };
+  return { usuario: u.username, url: siteInterno() + "/api/instagram-mcp/" + chave };
 }
 async function novoEndereco() {
   const chave = crypto.randomBytes(32).toString("hex");
   const d = await doc().get();
   if (!d.exists) throw new ErroInstagram("Conecte o Instagram primeiro.");
   await doc().update({ chave: resumo(chave) });
-  return { usuario: d.data().usuario, url: sitePublico() + "/api/instagram-mcp/" + chave };
+  return { usuario: d.data().usuario, url: siteInterno() + "/api/instagram-mcp/" + chave };
 }
 async function situacao() {
   const d = await doc().get();
@@ -127,8 +130,7 @@ async function prepararImagem(endereco, story) {
   let u;
   try { u = new URL(endereco, sitePublico()); } catch (e) { throw new ErroInstagram("Endereço de imagem inválido: " + String(endereco).slice(0, 120)); }
   if (u.protocol !== "https:") throw new ErroInstagram("A imagem precisa de um endereço https.");
-  const daLoja = [sitePublico(), siteInterno()].some(s => new URL(s).host === u.host);
-  if (!daLoja) return u.href;
+  if (!hostDaLoja(u.host)) return u.href;
   let bruto;
   try {
     const r = await fetch(siteInterno() + u.pathname + u.search, { signal: AbortSignal.timeout(15000), redirect: "error" });
@@ -152,7 +154,7 @@ async function prepararImagem(endereco, story) {
   if (jpg.length >= 700 * 1024) throw new ErroInstagram("A imagem ficou pesada demais: " + u.pathname);
   const id = "ig" + resumo(jpg).slice(0, 24);
   await dados.banco().collection("imagens").doc(id).set({ dados: jpg.toString("base64"), tipo: "image/jpeg", bytes: jpg.length, enviadaPor: "instagram", criadoEm: dados.agora() });
-  return sitePublico() + "/api/imagem-campanha?id=" + id;
+  return siteInterno() + "/api/imagem-campanha?id=" + id;
 }
 
 module.exports = { ErroInstagram, perguntar, enviar, conectar, novoEndereco, situacao, desconectar, abrir, prepararImagem };

@@ -73,7 +73,7 @@ test("publica uma foto da loja em JPEG", async () => {
   const r = await usar(k, "publicar", { tipo: "foto", imagens: ["https://www.bookverse.com.br/img/capas/vidas-secas.webp"], legenda: "Oi" });
   assert.deepEqual(JSON.parse(r.content[0].text), { publicado: true, publicacao_id: "555", link: "https://instagram.test/p/1" });
   const peca = chamadas.find(c => c.p === "/178/media");
-  assert.match(peca.b.image_url, /^https:\/\/www\.bookverse\.com\.br\/api\/imagem-campanha\?id=ig/);
+  assert.ok(peca.b.image_url.startsWith(process.env.SITE_URL + "/api/imagem-campanha?id=ig"));
   assert.equal(peca.auth, "Bearer " + CHAVE);
   const g = await T.chamar(T.api("imagem-campanha"), { metodo: "GET", query: { id: peca.b.image_url.split("=")[1] } });
   assert.equal(g.corpo.subarray(0, 2).toString("hex"), "ffd8");
