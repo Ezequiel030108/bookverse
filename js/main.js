@@ -1042,8 +1042,11 @@ function abrirModal(livro) {
   capa.innerHTML = capaHTML(livro, false);
   // Foto real: tocar na capa abre a foto INTEIRA em tela cheia (sem cortes).
   const srcFoto = window.Util ? window.Util.imagemSrcSegura(livro.imagem) : livro.imagem;
-  capa.classList.toggle("tem-zoom", !!srcFoto);
-  capa.onclick = srcFoto ? (() => abrirFoto(livro)) : null;
+  const galeria = fotosDoLivro(livro);
+  capa.classList.toggle("tem-zoom", !!srcFoto || galeria.length > 0);
+  capa.onclick = galeria.length ? (() => abrirFoto(livro, 0))
+               : srcFoto ? (() => abrirFoto(livro)) : null;
+  montarGaleriaModal(livro, galeria);
 
   // ---- Outras versões do mesmo livro (ex.: novo × usado), estilo Amazon ----
   const elVar = document.getElementById("modal-variantes");
@@ -1117,28 +1120,137 @@ function fecharModal() {
 const fotoViewer    = document.getElementById("foto-viewer");
 const fotoViewerImg = document.getElementById("foto-viewer-img");
 
-function abrirFoto(livro) {
-  const src = window.Util ? window.Util.imagemSrcSegura(livro.imagem) : livro.imagem;
-  if (!src || !fotoViewer) return;
+const fotoViewerAnt   = document.getElementById("foto-viewer-anterior");
+const fotoViewerProx  = document.getElementById("foto-viewer-proxima");
+const fotoViewerCont  = document.getElementById("foto-viewer-contador");
+const fotoViewerDica  = document.getElementById("foto-viewer-dica");
+let viewerFotos = [];      // fotos que o visualizador está mostrando
+let viewerIndice = 0;
+let viewerTitulo = "";
+
+/* Fotos extras do exemplar (campo "fotos" em js/livros.js), só as de
+   endereço seguro. Livro sem o campo → lista vazia (janela como sempre). */
+function fotosDoLivro(livro) {
+  const lista = Array.isArray(livro && livro.fotos) ? livro.fotos : [];
+  return lista
+    .map(f => window.Util ? window.Util.imagemSrcSegura(f) : String(f || ""))
+    .filter(Boolean);
+}
+
+/* Galeria dentro da janela do livro: miniaturas que deslizam para o
+   lado (no celular, com o dedo); tocar numa abre a foto em tela cheia. */
+function montarGaleriaModal(livro, galeria) {
+  const bloco  = document.getElementById("modal-fotos");
+  const trilho = document.getElementById("modal-fotos-trilho");
+  const cont   = document.getElementById("modal-fotos-contagem");
+  if (!bloco || !trilho) return;
+  if (!galeria.length) { bloco.hidden = true; trilho.innerHTML = ""; return; }
+  const titulo = livro.titulo || "livro";
+  trilho.innerHTML = galeria.map((src, i) => {
+    const webp = window.Util ? window.Util.imagemWebp(src) : src;
+    const orig = webp !== src ? ` data-orig="${esc(src)}"` : "";
+    return `
+      <button type="button" class="modal-foto" role="listitem" data-foto-i="${i}"
+              aria-label="Ver foto ${i + 1} de ${galeria.length}">
+        <img src="${esc(webp)}"${orig} alt="Foto ${i + 1} de ${esc(titulo)}" loading="lazy" decoding="async">
+      </button>`;
+  }).join("");
+  if (cont) cont.textContent = `(${galeria.length})`;
+  trilho.scrollLeft = 0;
+  trilho.querySelectorAll("[data-foto-i]").forEach(btn =>
+    btn.addEventListener("click", () => abrirFoto(livro, Number(btn.dataset.fotoI))));
+  bloco.hidden = false;
+}
+
+function mostrarFotoViewer() {
+  const src = viewerFotos[viewerIndice];
   const webp = window.Util ? window.Util.imagemWebp(src) : src;
   if (webp !== src) fotoViewerImg.dataset.orig = src; else delete fotoViewerImg.dataset.orig;
   fotoViewerImg.src = webp;
-  fotoViewerImg.alt = "Foto de " + (livro.titulo || "livro");
+  const varias = viewerFotos.length > 1;
+  fotoViewerImg.alt = varias
+    ? `Foto ${viewerIndice + 1} de ${viewerFotos.length} de ${viewerTitulo}`
+    : "Foto de " + viewerTitulo;
+  if (fotoViewerAnt)  fotoViewerAnt.hidden  = !varias;
+  if (fotoViewerProx) fotoViewerProx.hidden = !varias;
+  if (fotoViewerCont) {
+    fotoViewerCont.hidden = !varias;
+    fotoViewerCont.textContent = `${viewerIndice + 1} / ${viewerFotos.length}`;
+  }
+  if (fotoViewerDica) {
+    fotoViewerDica.textContent = varias
+      ? "Deslize para ver as outras fotos · toque fora da foto para fechar"
+      : "Toque em qualquer lugar para fechar";
+  }
+}
+function passarFoto(passo) {
+  if (viewerFotos.length < 2) return;
+  viewerIndice = (viewerIndice + passo + viewerFotos.length) % viewerFotos.length;
+  mostrarFotoViewer();
+}
+
+/* Sem "indice": mostra só a capa (como sempre foi). Com "indice": abre
+   a galeria do exemplar naquela foto. */
+function abrirFoto(livro, indice) {
+  if (!fotoViewer) return;
+  const galeria = typeof indice === "number" ? fotosDoLivro(livro) : [];
+  if (galeria.length) {
+    viewerFotos = galeria;
+    viewerIndice = Math.min(Math.max(0, indice), galeria.length - 1);
+  } else {
+    const src = window.Util ? window.Util.imagemSrcSegura(livro.imagem) : livro.imagem;
+    if (!src) return;
+    viewerFotos = [src];
+    viewerIndice = 0;
+  }
+  viewerTitulo = livro.titulo || "livro";
+  fotoViewer.classList.toggle("tem-galeria", viewerFotos.length > 1);
+  mostrarFotoViewer();
   fotoViewer.hidden = false;
   travarScrollFundo(true);
 }
 function fecharFoto() {
   if (!fotoViewer || fotoViewer.hidden) return;
+  viewerFotos = [];
   fotoViewer.hidden = true;
   delete fotoViewerImg.dataset.orig;   // src vazio dispara "error": não é para voltar ao original
   fotoViewerImg.src = "";
   // o modal continua aberto atrás: mantém a página de fundo travada
   travarScrollFundo(!modal.hidden);
 }
-if (fotoViewer) fotoViewer.addEventListener("click", fecharFoto);
+if (fotoViewer) {
+  let sx = 0, sy = 0, deslizou = false;
+  fotoViewer.addEventListener("click", (e) => {
+    if (deslizou) { deslizou = false; return; }            // fim de um deslize, não fecha
+    if (e.target.closest(".foto-viewer-seta")) return;
+    // Com várias fotos, tocar NA foto não fecha (fica fácil errar ao deslizar).
+    if (viewerFotos.length > 1 && e.target === fotoViewerImg) return;
+    fecharFoto();
+  });
+  if (fotoViewerAnt)  fotoViewerAnt.addEventListener("click", () => passarFoto(-1));
+  if (fotoViewerProx) fotoViewerProx.addEventListener("click", () => passarFoto(1));
+  // Deslizar o dedo para o lado troca de foto (celular).
+  fotoViewer.addEventListener("touchstart", (e) => {
+    const t = e.touches[0]; sx = t.clientX; sy = t.clientY; deslizou = false;
+  }, { passive: true });
+  fotoViewer.addEventListener("touchend", (e) => {
+    if (viewerFotos.length < 2) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      deslizou = true;
+      passarFoto(dx < 0 ? 1 : -1);
+      setTimeout(() => { deslizou = false; }, 400);
+    }
+  }, { passive: true });
+}
 
 modal.addEventListener("click", (e) => { if (e.target.hasAttribute("data-fechar-modal")) fecharModal(); });
 document.addEventListener("keydown", (e) => {
+  if (fotoViewer && !fotoViewer.hidden && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+    passarFoto(e.key === "ArrowRight" ? 1 : -1);
+    return;
+  }
   if (e.key !== "Escape") return;
   if (fotoViewer && !fotoViewer.hidden) { fecharFoto(); return; }   // 1º fecha a foto
   if (!modal.hidden) fecharModal();                                  // depois o modal

@@ -44,7 +44,7 @@
        endereços a mais e um CSS que segurava o primeiro desenho da tela). -->
   <link rel="preload" href="/fonts/inter-latin-v20.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/playfair-latin-v40.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=estrelas1" />
+  <link rel="stylesheet" href="css/style.css?v=galeria1" />
   <!-- Link direto de busca (?busca=...): a vitrine abre sem o carrossel.
        Marca isso JÁ, antes do 1º desenho, para nada "pular" na tela. -->
   <script>try{if((new URLSearchParams(location.search).get("busca")||"").trim())document.documentElement.classList.add("abre-busca")}catch(e){}</script>
@@ -158,7 +158,7 @@
        estante: a faixa já nasce no lugar e não empurra a página.
        NÃO coloque defer/async nestes 4 scripts. -->
   <script src="js/util.js?v=webp1"></script>
-  <script src="js/livros.js?v=criancas2"></script>
+  <script src="js/livros.js?v=galeria1"></script>
   <script src="js/precos.js?v=promo2"></script>
   <script src="js/promo.js?v=1"></script>
 
@@ -297,6 +297,10 @@
               <li><strong>Estoque</strong><span class="badge-destaque" data-estoque></span></li>
               <li><strong>Preço</strong><span class="badge-destaque badge-preco" data-preco></span></li>
             </ul>
+            <div class="modal-fotos" id="modal-fotos" hidden>
+              <p class="modal-variantes-titulo">Fotos do exemplar <span class="modal-fotos-contagem" id="modal-fotos-contagem"></span></p>
+              <div class="modal-fotos-trilho" id="modal-fotos-trilho" role="list" aria-label="Fotos do exemplar"></div>
+            </div>
             <div class="modal-variantes" id="modal-variantes" hidden>
               <p class="modal-variantes-titulo">Opções deste livro</p>
               <div class="modal-variantes-lista" id="modal-variantes-lista" role="group" aria-label="Escolher entre novo e usado"></div>
@@ -375,8 +379,11 @@
   <!-- ===== VISUALIZADOR DE FOTO (tela cheia, sem cortes) ===== -->
   <div class="foto-viewer" id="foto-viewer" hidden role="dialog" aria-modal="true" aria-label="Foto do livro">
     <button class="foto-viewer-fechar" type="button" aria-label="Fechar foto">×</button>
+    <button class="foto-viewer-seta foto-viewer-anterior" id="foto-viewer-anterior" type="button" aria-label="Foto anterior" hidden>‹</button>
     <img id="foto-viewer-img" src="" alt="">
-    <p class="foto-viewer-dica">Toque em qualquer lugar para fechar</p>
+    <button class="foto-viewer-seta foto-viewer-proxima" id="foto-viewer-proxima" type="button" aria-label="Próxima foto" hidden>›</button>
+    <p class="foto-viewer-contador" id="foto-viewer-contador" hidden></p>
+    <p class="foto-viewer-dica" id="foto-viewer-dica">Toque em qualquer lugar para fechar</p>
   </div>
 
   <script src="js/vendidos.js?v=vitrine3"></script>
@@ -386,7 +393,7 @@
   <script src="js/auth.js?v=rapido2" data-sem-pressa></script>
   <script src="js/cart.js"></script>
   <script src="js/catalogo.js?v=rapido1"></script>
-  <script src="js/main.js?v=webp1"></script>
+  <script src="js/main.js?v=galeria1"></script>
   <script src="js/loja.js"></script>
 </body>
 </html>

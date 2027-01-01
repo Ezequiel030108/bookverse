@@ -3542,6 +3542,77 @@ body.tem-botton .rodape-site { padding-bottom: calc(120px + var(--safe-bottom));
   color: rgba(255, 255, 255, .55);
 }
 
+/* -------- Galeria de fotos do exemplar (janela do livro) -------- */
+.modal-fotos { order: 5; margin: 0; min-width: 0; }
+.modal-fotos[hidden] { display: none; }
+.modal-fotos-contagem { font-weight: 600; letter-spacing: 0; color: var(--texto-discreto); }
+.modal-fotos-trilho {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 2px 6px;
+  margin: 0 -2px;
+}
+.modal-fotos-trilho::-webkit-scrollbar { display: none; }
+.modal-foto {
+  flex: 0 0 auto;
+  width: clamp(96px, 30vw, 120px);
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border-radius: var(--raio);
+  overflow: hidden;
+  scroll-snap-align: start;
+  border: 1px solid var(--vidro-borda);
+  background: var(--indigo);
+  cursor: zoom-in;
+  transition: border-color .15s ease, transform .12s ease;
+}
+.modal-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.modal-foto:hover { border-color: var(--lavanda); }
+.modal-foto:active { transform: scale(.97); }
+.modal-foto:focus-visible { outline: 2px solid var(--estrela); outline-offset: 2px; }
+
+/* Visualizador com várias fotos: setas, contador e deslizar */
+.foto-viewer-seta {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--alvo-toque);
+  height: var(--alvo-toque);
+  border-radius: 50%;
+  font-size: 1.8rem;
+  line-height: 1;
+  color: #fff;
+  background: rgba(255, 255, 255, .12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  cursor: pointer;
+}
+.foto-viewer-seta[hidden] { display: none; }
+.foto-viewer-seta:hover { background: rgba(255, 255, 255, .22); }
+.foto-viewer-anterior { left: 10px; }
+.foto-viewer-proxima { right: 10px; }
+.foto-viewer-contador {
+  margin: 0;
+  font-size: .85rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, .8);
+}
+.foto-viewer-contador[hidden] { display: none; }
+.foto-viewer.tem-galeria img { cursor: default; max-height: calc(100% - 90px); }
+/* No celular as setas ficam discretas em cima da foto (o gesto é deslizar). */
+@media (max-width: 699px) {
+  .foto-viewer-seta { background: rgba(10, 5, 36, .55); }
+  .foto-viewer-anterior { left: 6px; }
+  .foto-viewer-proxima { right: 6px; }
+}
+
 /* -------- Scroll do modal não "vaza" para a página de trás -------- */
 .modal-rolavel { overscroll-behavior: contain; }
 .carrinho-drawer { overscroll-behavior: contain; }
