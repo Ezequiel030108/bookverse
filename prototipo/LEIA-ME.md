@@ -6,11 +6,13 @@ site no ar (`css/style.css`, `js/main.js`, `js/loja.js`). Não muda nada na loja
 - `index.html`: cópia da do site, sem login, medição nem leitura do Firebase.
 - `dados.js`: troca a imagem da vitrine pela capa oficial e manda as fotos do
   exemplar para "Fotos do exemplar", na janela do livro.
-- `app.js`: os livros em 3D. As novidades giram em órbita (sozinhas ou com o
-  dedo); nas fileiras o livro do centro se alinha e os vizinhos ficam tombados,
-  um virado para o outro; na janela do livro dá para girar arrastando.
-- `feed.js`: "Folhear", o feed vertical com as fotos dos exemplares. Curtidas e
-  comentários ficam só no aparelho de quem abre.
+- `app.js`: os livros em 3D. As novidades ficam à deriva numa órbita: o dedo dá o
+  embalo, ele vai se perdendo, e o nome de cada livro anda junto com ele. Nas
+  fileiras o livro do centro se alinha e os vizinhos ficam tombados, um virado
+  para o outro. Na janela do livro dá para girar arrastando.
+  Para mudar o ritmo da órbita: o `.12` em `corrente`, na função `orbitar`.
+- `feed.js`: "Folhear", o feed vertical. Cada livro chega girando em 3D e, para o
+  lado, vêm as fotos reais. Curtidas e comentários ficam só no aparelho.
 - `estilo.css`: só o que muda em relação ao site.
 - `capas/`: `<id>.webp` é a capa; `<id>-verso.webp` e `<id>-lombada.webp` são
   opcionais (marque `verso` ou `lombada` no `dados.js`). Só entra imagem real da

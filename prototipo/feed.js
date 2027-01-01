@@ -1,4 +1,5 @@
-/* Folhear: feed vertical sem fim com as fotos reais dos exemplares.
+/* Folhear: feed vertical sem fim. Cada livro chega girando em 3D; para o lado,
+   as fotos reais do exemplar.
    Curtidas e comentários ficam só neste aparelho (localStorage). */
 (function () {
   "use strict";
@@ -33,20 +34,19 @@
   }
   function encher(p) {
     if (p.cheio) return; p.cheio = true; const l = p.l;
-    const qs = l.fotos.map((f, i) => `<div class="quadro"><img ${foto(f)} alt="Foto ${i + 1} de ${esc(l.titulo)}" draggable="false"></div>`);
-    if (l.sinopse) qs.push(`<div class="quadro texto"><p>${esc(l.sinopse)}</p></div>`);
+    const qs = ['<div class="quadro ceu"><div class="palco3d"></div></div>'].concat(l.fotos.map((f, i) => `<div class="quadro"><img ${foto(f)} alt="Foto ${i + 1} de ${esc(l.titulo)}" draggable="false"></div>`));
     p.n = qs.length; p.q = -1;
     p.el.innerHTML = `<div class="tempo">${"<i></i>".repeat(p.n)}</div><div class="fotos">${qs.join("")}</div>
-      <div class="legenda"><h3>${esc(l.titulo)}</h3><p>${esc(l.autor)}</p>
+      <div class="legenda"><h3>${esc(l.titulo)}</h3><p>${esc(l.autor)}</p>${l.sinopse ? `<p class="sobre">${esc(l.sinopse)}</p>` : ""}
         <div class="produto"><button class="p-ver" type="button" data-ver aria-label="Ver detalhes: ${esc(l.titulo)}"><img src="${esc(l.imagem)}" alt=""><span><small>${l.condicao === "novo" ? "Novo" : "Usado"} · ver detalhes</small><strong>${esc(l.preco)}</strong></span></button>
         <button class="p-levar" type="button" data-levar>Adicionar</button></div></div>
       <div class="lados"><button type="button" data-gostar>${CORACAO}<span></span></button><button type="button" data-comentar>${BALAO}<span></span></button></div>`;
-    p.fs = p.el.querySelector(".fotos");
+    p.fs = p.el.querySelector(".fotos"); p.palco = p.el.querySelector(".palco3d"); BV3D.por(p.palco, l);
     p.fs.addEventListener("scroll", () => quadroAtual(p), { passive: true });
     p.fs.addEventListener("pointerdown", () => p.el.classList.add("manual"), { passive: true });
     numeros(p); quadroAtual(p);
   }
-  function esvaziar(p) { if (p.cheio) { p.cheio = false; p.el.innerHTML = ""; p.el.classList.remove("manual", "vivo"); } }
+  function esvaziar(p) { if (p.cheio) { p.cheio = false; BV3D.tirar(p.palco); p.el.innerHTML = ""; p.el.classList.remove("manual", "vivo"); } }
   function quadroAtual(p) {
     const i = Math.min(p.n - 1, Math.max(0, Math.round(p.fs.scrollLeft / (p.fs.clientWidth || 1)))); if (i === p.q) return; p.q = i;
     [...p.el.querySelector(".tempo").children].forEach((t, j) => { t.className = j < i ? "foi" : j === i ? "agora" : ""; });
@@ -65,7 +65,7 @@
   }
 
   /* ---------- abrir e fechar (o "voltar" do celular fecha a de cima) ---------- */
-  const trava = s => { document.documentElement.style.overflow = document.body.style.overflow = s ? "hidden" : ""; };
+  const trava = s => { document.documentElement.classList.toggle("feed-aberto", s); BV3D.acordar(); document.documentElement.style.overflow = document.body.style.overflow = s ? "hidden" : ""; };
   const marcar = () => { try { if (!(history.state && history.state.bv)) history.pushState({ bv: 1 }, ""); } catch (e) {} };
   function abrir(l) {
     feed.innerHTML = ""; posts.length = 0; vivo = -1; cFeed.hidden = false; trava(true); marcar();
@@ -74,7 +74,7 @@
   }
   function fechar() {
     if (!cComent.hidden) { cComent.hidden = true; return; }
-    if (olho) olho.disconnect(); cFeed.hidden = true; feed.innerHTML = ""; posts.length = 0; trava(false);
+    if (olho) olho.disconnect(); cFeed.hidden = true; posts.forEach(esvaziar); feed.innerHTML = ""; posts.length = 0; trava(false);
   }
   cFeed.querySelector(".feed-voltar").onclick = fechar;
   cComent.onclick = e => { if (e.target === cComent) fechar(); };
@@ -114,9 +114,17 @@
     (mem.coments[id] = mem.coments[id] || []).push(t); guardar(); campo.value = ""; desenhar(); atualizar(comentando); lista.scrollTop = 1e6;
   };
 
-  /* ---------- a faixa na página ---------- */
-  const trilho = document.getElementById("folhear-trilho"), box = LIVROS.find(l => l.m3d.caixa);
-  const amostra = [box].concat(embaralhar(LIVROS.filter(l => l !== box))).filter(Boolean).slice(0, 8);
-  trilho.innerHTML = amostra.map(l => `<button type="button" data-id="${esc(idLivro(l))}"><img ${foto(l.fotos[0])} alt="" loading="lazy"><span>${esc(l.titulo)}</span></button>`).join("");
-  trilho.onclick = e => { const b = e.target.closest("button"); if (b) abrir(porId.get(b.dataset.id)); };
+  /* ---------- a janelinha na página: o feed rolando sozinho ---------- */
+  const janela = document.getElementById("folhear-janela"), fita = janela.querySelector(".fita"), titulo = janela.querySelector("b");
+  const box = LIVROS.find(l => l.m3d.caixa), amostra = embaralhar(LIVROS.filter(l => l !== box)).slice(0, 6); amostra.splice(1, 0, box);
+  fita.innerHTML = amostra.concat(amostra[0]).map(l => `<img ${foto(l.fotos[0])} alt="" loading="lazy">`).join("");
+  let k = 0, naTela = false; titulo.textContent = amostra[0].titulo;
+  new IntersectionObserver(e => { naTela = e[0].isIntersecting; }).observe(janela);
+  const ir = (i, anda) => { fita.style.transition = anda ? "" : "none"; fita.style.transform = `translateY(${-i * 100}%)`; };
+  if (!calmo) setInterval(() => {
+    if (!naTela || !cFeed.hidden) return;
+    if (k === amostra.length) { k = 0; ir(0, false); void fita.offsetHeight; }
+    ir(++k, true); setTimeout(() => { titulo.textContent = amostra[k % amostra.length].titulo; }, 520);
+  }, 3600);
+  document.querySelectorAll("[data-folhear]").forEach(b => { b.onclick = () => abrir(amostra[k % amostra.length]); });
 })();

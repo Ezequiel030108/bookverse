@@ -30,21 +30,21 @@
     // cada livro tem jeito próprio: inclinação, altura, ritmo e "peso" diferentes
     return { d, m, ry: mola(0), rx: mola(0), rz: mola(0), y: mola(0), es: mola(1), giro: 0, x: null, yy: 0, toque: null, ver: false,
       tomba: lado * sorte(4, 9), sobe: lado * sorte(.02, .055), vira: sorte(-12, 12),
-      f1: sorte(0, 6.3), f2: sorte(0, 6.3), t1: sorte(1000, 1600), t2: sorte(1500, 2500), k: sorte(.028, .05), a: sorte(.88, .92) };
+      f1: sorte(0, 6.3), f2: sorte(0, 6.3), t1: sorte(1300, 2000), t2: sorte(2100, 3300), k: sorte(.0022, .0038), a: sorte(.5, .65) };
   }
   function tamanho(b, alto) {
     const s = b.d.style; b.alto = alto;
     s.setProperty("--a", alto.toFixed(1) + "px"); s.setProperty("--l", (alto * b.m.r).toFixed(1) + "px"); s.setProperty("--e", (alto * b.m.e).toFixed(1) + "px");
   }
-  /* mola com atrito: passa do ponto, volta e assenta */
-  function puxar(m, alvo, k, a, n) { while (n-- > 0) { m.d = (m.d + (alvo - m.v) * k) * a; m.v += m.d; } return m.v; }
+  /* Mola lenta, de coisa pesada e sem gravidade: k = força, z = amortecimento (1 = não passa do ponto). */
+  function puxar(m, alvo, k, z, n) { const a = 1 - 2 * z * Math.sqrt(k); while (n-- > 0) { m.d = m.d * a + (alvo - m.v) * k; m.v += m.d; } return m.v; }
   function pintar(b, alvo, n) {
     if (b.toque) { alvo.ry += b.toque.x * 60; alvo.rx += b.toque.y * -34; alvo.y -= 8; alvo.es *= 1.07; }
     // do box só há foto da frente, da lateral esquerda e do tampo: nunca mostra o resto
     if (b.m.caixa) alvo.ry = entre(b.naJanela ? alvo.ry : Math.abs(alvo.ry), b.naJanela ? 0 : 20, 80);
     const k = b.k, a = b.a;
     if (b.arrasta) { b.ry.v = alvo.ry; b.ry.d = 0; } else puxar(b.ry, alvo.ry, k, a, n);
-    puxar(b.rx, alvo.rx, k, a, n); puxar(b.rz, alvo.rz, k * .8, a + .02, n); puxar(b.y, alvo.y, k, a, n); puxar(b.es, alvo.es, .06, .8, n);
+    puxar(b.rx, alvo.rx, k, a, n); puxar(b.rz, alvo.rz, k * .7, a * .85, n); puxar(b.y, alvo.y, k, a, n); puxar(b.es, alvo.es, .005, .9, n);
     const ry = b.m.caixa && !b.naJanela ? Math.max(2, b.ry.v) : b.ry.v;
     b.d.style.transform = `translateY(${b.y.v.toFixed(2)}px) scale(${b.es.v.toFixed(3)}) rotateZ(${b.rz.v.toFixed(2)}deg) rotateX(${b.rx.v.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
   }
@@ -79,26 +79,31 @@
     const dt = antes ? Math.min(t - antes, 50) : 16.7; antes = t; sobra += dt;
     const n = Math.floor(sobra / 8.33); sobra -= n * 8.33;       // mesma velocidade em tela de 60 ou 120 Hz
     const vivos = [], meio = innerWidth / 2, vai = parado ? 0 : 1;
-    livros.forEach((b, v) => { if (b.ver) vivos.push([b, v.getBoundingClientRect()]); });   // lê tudo antes de escrever
+    const noFeed = document.documentElement.classList.contains("feed-aberto");
+    livros.forEach((b, v) => { if (b.ver && (!noFeed || b.noFeed || b.naJanela)) vivos.push([b, v.getBoundingClientRect()]); });   // lê tudo antes de escrever
     vivos.forEach(([b, r]) => {
       const q = 16.7 / dt, dx = b.x === null ? 0 : (r.left - b.x) * q, dy = b.x === null ? 0 : (r.top - b.yy) * q; b.x = r.left; b.yy = r.top;
       const o1 = Math.sin(t / b.t1 + b.f1) * vai, o2 = Math.sin(t / b.t2 + b.f2) * vai, H = r.height;
       if (b.naJanela) pintar(b, { ry: BASE + b.giro + (b.arrasta ? 0 : o2 * 7), rx: 0, rz: o1 * 1.2, y: o1 * 4, es: 1 }, n);
-      else {
+      else if (b.noFeed) {
+        // v: 0 com o livro na tela, ±1 um post abaixo ou acima. Ele entra girando com a rolagem.
+        const v = entre((r.top + H / 2 - innerHeight / 2) / innerHeight, -1, 1);
+        pintar(b, { ry: 16 + o2 * 20 + v * 75, rx: o1 * 5 + v * -18, rz: o1 * 3 + v * b.tomba * 2.4, y: o1 * 9, es: 1 - Math.abs(v) * .18 }, n);
+      } else {
         // f: -1 à esquerda, 0 no centro, 1 à direita. No centro o livro se alinha;
         // dos lados um olha para o outro, cada um tombado do seu jeito.
         const f = entre((r.left + r.width / 2 - meio) / (r.width * .95), -1.25, 1.25), fora = Math.min(1, Math.abs(f));
         pintar(b, {
-          ry: -f * 40 + fora * (b.vira + o2 * 11) + (1 - fora) * o2 * 5 + entre(dx * 1.1, -26, 26),
+          ry: -f * 40 + fora * (b.vira + o2 * 13) + (1 - fora) * o2 * 9 + entre(dx * 1.5, -34, 34),
           rx: o1 * 3 * fora + entre(dy * -.6, -14, 14),
-          rz: fora * (b.tomba + o1 * 4.5) + (1 - fora) * o1 * 1.2 + entre(dx * .45, -13, 13),
-          y: H * (fora * b.sobe + o1 * (.02 + fora * .016)),
+          rz: fora * (b.tomba + o1 * 5.5) + (1 - fora) * o1 * 2 + entre(dx * .6, -17, 17),
+          y: H * (fora * b.sobe + o1 * .034),
           es: 1.04 - fora * .12
         }, n);
       }
-      b.chao.style.transform = `scale(${entre(.92 + b.y.v / H * 2.2, .5, 1.1).toFixed(3)})`;
+      if (b.chao) b.chao.style.transform = `scale(${entre(.92 + b.y.v / H * 2.2, .5, 1.1).toFixed(3)})`;
     });
-    if (orb.ver) { orbitar(t, dt, n); }
+    if (orb.ver && !noFeed) orbitar(t, dt, n);
     if (vivos.length || orb.ver) requestAnimationFrame(quadro); else rodando = false;
   }
 
@@ -116,15 +121,25 @@
   ["pointerup", "pointercancel"].forEach(n => document.addEventListener(n, e => { if (n === "pointercancel" || e.pointerType !== "mouse") soltar(); }));
   document.documentElement.addEventListener("pointerleave", soltar);
 
+  /* ---------- usado pelo feed (feed.js) ---------- */
+  window.BV3D = {
+    por(vaga, l) {
+      const img = new Image(); img.src = l.imagem; img.alt = "Capa de " + l.titulo;
+      const b = criar(l.m3d, img); b.noFeed = true; b.ry.v = 70; vaga.appendChild(b.d); livros.set(vaga, b);
+      tamanho(b, Math.min(vaga.clientHeight * (b.m.caixa ? .6 : .88), vaga.clientWidth * .74 / b.m.r / (b.m.caixa ? 1.25 : 1))); visivel.observe(vaga);
+    },
+    tirar(vaga) { visivel.unobserve(vaga); livros.delete(vaga); }, acordar
+  };
+
   /* ---------- novidades em órbita ---------- */
   const palco = document.getElementById("orbita"), roda = palco.querySelector(".orbita-livros"), tela = palco.querySelector("canvas"), ctx = tela.getContext("2d");
   const ficha = document.getElementById("orbita-ficha"), VOLTA = Math.PI * 2;
-  const orb = { ls: [], g: 0, destino: null, solto: 0, frente: -1, ver: false, W: 0, H: 0, vel: 0 };
-  const poeira = Array.from({ length: 130 }, () => ({ a: sorte(0, VOLTA), r: sorte(.72, 1.34), h: sorte(-.05, .05), v: sorte(.03, .11), t: sorte(.5, 1.7), c: Math.random() < .35 ? "255,217,102" : "216,202,255", f: sorte(0, 6) }));
+  const orb = { ls: [], g: 0, w: 0, deriva: -1, folga: 1, destino: null, chegou: 0, frente: -1, ver: false, W: 0, H: 0, torta: .13, alta: .58 };
+  const poeira = Array.from({ length: 130 }, () => ({ a: sorte(0, VOLTA), r: sorte(.72, 1.34), h: sorte(-.05, .05), v: sorte(.012, .05), t: sorte(.5, 1.7), c: Math.random() < .35 ? "255,217,102" : "216,202,255", f: sorte(0, 6) }));
   /* Câmera um pouco acima da órbita, que é levemente torta. */
   function projetar(a, raio, alt) {
     const R = orb.R * raio, X = Math.sin(a) * R, Z = Math.cos(a) * R, s = orb.P / (orb.P + orb.R - Z);
-    return { x: orb.W / 2 + X * s, y: orb.H * (.03 + .58 * s) - X * s * .13 + (alt || 0) * orb.H * s, s };
+    return { x: orb.W / 2 + X * s, y: orb.H * (.61 - orb.alta + orb.alta * s) - X * s * orb.torta + (alt || 0) * orb.H * s, s };
   }
   function medirOrbita() {
     const W = palco.clientWidth, H = palco.clientHeight; if (!W) return;
@@ -132,42 +147,51 @@
     const dpr = Math.min(devicePixelRatio || 1, 2); tela.width = W * dpr; tela.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     orb.ls.forEach(o => { const a = o.b.m.caixa ? H * .4 : H * .56; tamanho(o.b, a); o.el.style.width = a * o.b.m.r + "px"; o.el.style.height = a + "px"; o.el.style.margin = `${-a / 2}px 0 0 ${-a * o.b.m.r / 2}px`; });
   }
-  function mostrar(i) {
-    orb.frente = i; const l = orb.ls[i].l;
-    ficha.innerHTML = `<h3 class="hero-livro-titulo">${esc(l.titulo)}</h3><p class="hero-livro-autor">${esc(l.autor)}</p>
-      <div class="hero-acoes">${precoHeroHTML(l)}<button class="hero-btn" type="button">Ver detalhes</button></div>`;
-    ficha.querySelector("button").onclick = () => abrirModal(l);
-    [...heroPontosEl.children].forEach((p, j) => p.classList.toggle("ativo", j === i));
-  }
   const passo = () => VOLTA / (orb.ls.length || 1);
-  const perto = g => Math.round(g / passo()) * passo();
-  function irPara(i) { const alvo = -i * passo(), g = orb.destino === null ? orb.g : orb.destino; orb.destino = alvo + Math.round((g - alvo) / VOLTA) * VOLTA; orb.solto = performance.now(); acordar(); }
+  const volta = a => a - Math.round(a / VOLTA) * VOLTA;               // ângulo entre -180° e 180°
+  function irPara(i) { const alvo = -i * passo(), g = orb.destino === null ? orb.g : orb.destino; orb.destino = alvo + Math.round((g - alvo) / VOLTA) * VOLTA; orb.chegou = 0; acordar(); }
   function orbitar(t, dt, n) {
-    const g0 = orb.g;
+    const h = dt / 1000, vai = parado ? 0 : 1;
     if (!orb.pega) {
-      if (orb.destino !== null) {
-        orb.g += (orb.destino - orb.g) * (1 - Math.exp(-dt / 210));
-        if (t - orb.solto > 4200 && !parado) orb.destino = null;
-      } else if (!parado) {                                  // gira sozinha, demorando um pouco em cada livro
-        const d = (orb.g - perto(orb.g)) / passo() * 2;
-        orb.g -= dt / 1000 * (.13 + .5 * d * d);
+      if (orb.destino !== null) {                            // seta, bolinha ou toque: vai sem pressa e assenta
+        for (let i = 0; i < 4; i++) { orb.w += ((orb.destino - orb.g) * 3.2 - orb.w * 3.4) * h / 4; orb.g += orb.w * h / 4; }
+        if (Math.abs(orb.destino - orb.g) < .012 && Math.abs(orb.w) < .02) orb.chegou += dt;
+        if (orb.chegou > 2600 && vai) { orb.destino = null; orb.folga = 0; }
+      } else {
+        // À deriva: o embalo do dedo vai se perdendo até sobrar só a corrente, que
+        // segue para o lado do último gesto e demora mais quando um livro está de frente.
+        orb.folga = Math.min(1, orb.folga + h / 3.5);
+        const meio = Math.sin((orb.g / passo()) * Math.PI), corrente = vai * orb.deriva * .12 * (.26 + .9 * meio * meio) * orb.folga;
+        orb.w += (corrente - orb.w) * (1 - Math.exp(-h / (Math.abs(orb.w) > .4 ? .75 : 1.3)));
+        orb.g += orb.w * h;
       }
     }
-    const giro = entre((orb.g - g0) / dt * 1000, -6, 6), vai = parado ? 0 : 1;
+    // a câmera também flutua: a órbita respira e inclina bem devagar
+    orb.torta = .125 + Math.sin(t / 5200) * .035 * vai; orb.alta = .58 + Math.sin(t / 7100) * .03 * vai;
     desenharCeu(t, vai);
-    let melhor = -2, qual = 0;
+    let melhor = -2, qual = 0; const embalo = entre(orb.w, -3, 3), P = passo();
     orb.ls.forEach((o, i) => {
-      const a = o.a0 + orb.g, c = Math.cos(a), s = Math.sin(a), p = projetar(a, 1), b = o.b;
+      const a = o.a0 + orb.g, c = Math.cos(a), s = Math.sin(a), b = o.b, tras = (1 - c) / 2;
+      const o1 = Math.sin(t / b.t1 + b.f1) * vai, o2 = Math.sin(t / b.t2 + b.f2) * vai, o3 = Math.sin(t / (b.t1 * 1.7) + b.f2) * vai;
+      const p = projetar(a, 1 + tras * b.raio, b.sobe * .9 * tras);
       if (c > melhor) { melhor = c; qual = i; }
-      const fora = Math.min(1, Math.abs(s) * 1.25 + (c < 0 ? 1 : 0)), o1 = Math.sin(t / b.t1 + b.f1) * vai, o2 = Math.sin(t / b.t2 + b.f2) * vai;
-      pintar(b, { ry: -s * 50 + fora * (b.vira + o2 * 9) + (1 - fora) * o2 * 7 + giro * 5, rx: o1 * 3,
-        rz: fora * (b.tomba * 1.2 + o1 * 5) + (1 - fora) * o1 * 1.6 + giro * 2, y: orb.H * (fora * b.sobe * .8 + o1 * .018), es: 1 }, n);
-      o.el.style.transform = `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,0) scale(${p.s.toFixed(3)})`;
-      const z = Math.round((c + 1) * 50) + 1, luz = Math.round((.5 + .5 * Math.pow((c + 1) / 2, .8)) * 20) / 20;
+      // endireita aos poucos conforme chega à frente, sem encaixe
+      const fora = Math.min(1, tras * 2.4), solto = fora * fora * (3 - 2 * fora);
+      pintar(b, { ry: -s * 46 + solto * b.vira + o2 * (10 + solto * 9) + embalo * 9, rx: o3 * (4 + solto * 4),
+        rz: solto * b.tomba * 1.3 + o1 * (2.6 + solto * 4) + embalo * 3, y: orb.H * o3 * .02, es: 1 }, n);
+      o.el.style.transform = `translate3d(${(p.x + o2 * 5 * p.s).toFixed(1)}px,${p.y.toFixed(1)}px,0) scale(${p.s.toFixed(3)})`;
+      const z = Math.round((c + 1) * 50) + 1, luz = Math.round((.42 + .58 * Math.pow((c + 1) / 2, .8)) * 25) / 25;
       if (o.z !== z) o.el.style.zIndex = o.z = z;
       if (o.luz !== luz) { o.luz = luz; o.el.style.filter = luz > .97 ? "none" : `brightness(${luz})`; }
+      // o nome anda junto com o livro: entra por um lado enquanto o outro sai
+      const k = volta(a) / P, op = entre(1.45 - Math.abs(k) * 2.35, 0, 1), kk = Math.sign(k) * Math.pow(Math.abs(k), 1.9), some = op === 0;
+      if (o.some !== some) { o.some = some; o.nome.style.visibility = some ? "hidden" : "visible"; }
+      if (!some) { o.nome.style.opacity = op.toFixed(3); o.nome.style.transform = `translate3d(${(kk * Math.min(orb.W * 1.5, 900)).toFixed(1)}px,${(kk * -16).toFixed(1)}px,0) rotate(${(kk * -11).toFixed(2)}deg)`; }
     });
-    if (qual !== orb.frente && orb.ls.length) mostrar(qual);
+    if (qual !== orb.frente && orb.ls.length) {
+      orb.frente = qual; [...heroPontosEl.children].forEach((p, j) => p.classList.toggle("ativo", j === qual));
+      orb.ls.forEach((o, j) => { o.nome.inert = j !== qual; });
+    }
   }
   function desenharCeu(t, vai) {
     ctx.clearRect(0, 0, orb.W, orb.H);
@@ -183,34 +207,46 @@
   }
   /* O site chama montarHero com as novidades; aqui elas entram em órbita. */
   window.agendarAuto = function () {};
-  window.irParaHero = function (i) { if (orb.ls.length) { const k = orb.destino === null ? orb.frente : Math.round(-orb.destino / passo()); irPara(k + (i > heroIndice ? 1 : -1)); } };
+  window.irParaHero = function (i) { if (orb.ls.length) { const k = orb.destino === null ? Math.max(0, orb.frente) : Math.round(-orb.destino / passo()); irPara(k + (i > heroIndice ? 1 : -1)); } };
   let assinatura = "";
   window.montarHero = function (ls, temSemana) {
     hero.hidden = !ls.length; heroPalco.innerHTML = "";
     if (temSemana !== undefined) { heroTitulo.textContent = temSemana ? "Novidades da Semana" : "Livros Novos"; heroEyebrow.textContent = temSemana ? "Acabou de chegar" : "Da nossa estante"; }
     const nova = ls.map(idLivro).join(); if (nova === assinatura || !ls.length) { medirOrbita(); return; }
-    assinatura = nova; roda.innerHTML = ""; heroPontosEl.innerHTML = ""; orb.g = 0; orb.destino = 0; orb.solto = performance.now(); orb.frente = -1;
+    assinatura = nova; roda.innerHTML = ficha.innerHTML = heroPontosEl.innerHTML = ""; orb.frente = -1; orb.destino = null; orb.folga = 1;
+    orb.g = parado ? 0 : 1.5; orb.w = parado ? 0 : -1.55;       // já chega em movimento e vai perdendo o embalo
     orb.ls = ls.map((l, i) => {
       const el = document.createElement("div"), img = new Image(); img.src = l.imagem; img.alt = "Capa de " + l.titulo;
       el.className = "astro"; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", l.titulo);
       const b = criar(l.m3d, img); el.appendChild(b.d); roda.appendChild(el);
+      b.k = sorte(.0009, .0016); b.a = sorte(.7, .9); b.raio = sorte(-.07, .1);
+      const nome = document.createElement("div"); nome.className = "orbita-nome";
+      nome.innerHTML = `<div class="titulo"><h3 class="hero-livro-titulo">${esc(l.titulo)}</h3></div><p class="hero-livro-autor">${esc(l.autor)}</p>
+        <div class="hero-acoes">${precoHeroHTML(l)}<button class="hero-btn" type="button">Ver detalhes</button></div>`;
+      nome.querySelector("button").onclick = () => abrirModal(l); ficha.appendChild(nome);
       const abrir = () => { if (i === orb.frente) abrirModal(l); else irPara(i); };
-      el.onclick = () => { if (!orb.mexeu) abrir(); }; el.onkeydown = e => { if (e.key === "Enter") abrir(); };
+      el.onclick = abrir; el.onkeydown = e => { if (e.key === "Enter") abrir(); };
       const pt = document.createElement("button"); pt.type = "button"; pt.className = "hero-ponto"; pt.setAttribute("aria-label", "Ver " + l.titulo); pt.onclick = () => irPara(i); heroPontosEl.appendChild(pt);
-      return { l, b, el, a0: i / ls.length * VOLTA };
+      return { l, b, el, nome, a0: i / ls.length * VOLTA };
     });
-    medirOrbita(); mostrar(0); acordar();
+    medirOrbita(); acordar();
   };
-  palco.addEventListener("pointerdown", e => { orb.pega = { x: e.clientX, x0: e.clientX, t: e.timeStamp, v: 0, id: e.pointerId }; orb.mexeu = false; });
-  palco.addEventListener("pointermove", e => {
+  /* O dedo empurra a órbita (no livro ou no nome); ao soltar, ela segue no embalo. */
+  const area = palco.parentElement;
+  area.addEventListener("pointerdown", e => { orb.pega = { x: e.clientX, x0: e.clientX, t: e.timeStamp, id: e.pointerId }; orb.mexeu = false; orb.w = 0; });
+  area.addEventListener("pointermove", e => {
     const p = orb.pega; if (!p || p.id !== e.pointerId) return;
-    if (!orb.mexeu && Math.abs(e.clientX - p.x0) < 7) return;
-    if (!orb.mexeu) { orb.mexeu = true; palco.setPointerCapture(e.pointerId); }
-    const d = (e.clientX - p.x) / orb.R * 1.05, dt = Math.max(1, e.timeStamp - p.t);
-    orb.g += d; p.v = p.v * .6 + d / dt * .4; p.x = e.clientX; p.t = e.timeStamp;
+    if (!orb.mexeu) { if (Math.abs(e.clientX - p.x0) < 7) return; orb.mexeu = true; orb.destino = null; p.x = e.clientX; p.t = e.timeStamp; area.setPointerCapture(e.pointerId); return; }
+    const d = (e.clientX - p.x) / orb.R * .85, h = Math.max(4, e.timeStamp - p.t) / 1000;
+    orb.g += d; orb.w = orb.w * .65 + d / h * .35; p.x = e.clientX; p.t = e.timeStamp;
   });
-  const largarOrbita = e => { const p = orb.pega; if (!p) return; orb.pega = null; if (orb.mexeu) { orb.destino = perto(orb.g + (e.timeStamp - p.t < 90 ? entre(p.v * 330, -2.6, 2.6) : 0)); orb.solto = performance.now(); } };
-  palco.addEventListener("pointerup", largarOrbita); palco.addEventListener("pointercancel", largarOrbita);
+  const largarOrbita = e => {
+    const p = orb.pega; if (!p) return; orb.pega = null; if (!orb.mexeu) return;
+    if (e.timeStamp - p.t > 110) orb.w = 0;
+    orb.w = entre(orb.w, -3.4, 3.4); orb.folga = Math.abs(orb.w) > .3 ? 1 : 0; if (Math.abs(orb.w) > .1) orb.deriva = Math.sign(orb.w);
+  };
+  area.addEventListener("pointerup", largarOrbita); area.addEventListener("pointercancel", largarOrbita);
+  area.addEventListener("click", e => { if (orb.mexeu) { e.stopPropagation(); e.preventDefault(); orb.mexeu = false; } }, true);
   new IntersectionObserver(es => { orb.ver = es[es.length - 1].isIntersecting; acordar(); }).observe(palco);
   addEventListener("resize", () => { livros.forEach((b, v) => medir(v)); medirOrbita(); });
   if (heroLista.length) montarHero(heroLista);
