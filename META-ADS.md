@@ -28,7 +28,7 @@ costuma **render tanto quanto ou mais** que o Google.
    cadastre um cartão.
 5. **Conectar o WhatsApp Business**
    No Business Suite: *Configurações → Contas do WhatsApp* → conectar o número
-   `5514982241492`. É isso que destrava os anúncios **Click-to-WhatsApp**.
+   `5583999423395`. É isso que destrava os anúncios **Click-to-WhatsApp**.
 
 ---
 

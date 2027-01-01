@@ -1650,7 +1650,7 @@ aplicarCatalogoExtras(catalogoInicial || []);
   if (whats && numero) {
     whats.href = "https://wa.me/" + numero;
     whats.hidden = false;
-    // "5514982241492" -> "(14) 98224-1492"
+    // "5583999423395" -> "(83) 99942-3395"
     const num = document.getElementById("contato-whats-num");
     const m = numero.match(/^55(\d{2})(\d{5})(\d{4})$/);
     if (num && m) num.textContent = "(" + m[1] + ") " + m[2] + "-" + m[3];

@@ -17,7 +17,7 @@ window.LOJA_CONFIG = {
   // WhatsApp da loja: usado no botão de suporte (menu da conta) e para o
   // cliente mandar o comprovante do pedido.
   // Formato internacional só com números: 55 + DDD + número. Ex.: "5583999998888".
-  whatsapp: "5514982241492",
+  whatsapp: "5583999423395",
 
   /* ---------- Moeda ---------- */
   // Moeda usada nos preços e no Pix. O Brasil usa BRL (Real).

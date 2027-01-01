@@ -8,7 +8,7 @@
 
      LOJA_NOME=BookVerse
      LOJA_CIDADE=Juazeirinho
-     LOJA_WHATSAPP=5514982241492
+     LOJA_WHATSAPP=5583999423395
      LOJA_INSTAGRAM=mybookverse.pb
      LOJA_SITE=https://www.bookverse.com.br
 
@@ -27,7 +27,7 @@ const { baseConfiavel } = require("./_seguranca");
 const PADRAO = {
   nome: "BookVerse",
   cidade: "Juazeirinho",
-  whatsapp: "5514982241492",
+  whatsapp: "5583999423395",
   instagram: "mybookverse.pb"
 };
 
