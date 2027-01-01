@@ -1,6 +1,6 @@
-/* Textos das postagens do Folhear, um por livro (o nome é o do arquivo em capas/).
-   g = gancho, na primeira tela; h = a história, uma tela por frase; f = para quem é.
-   Foram escritos com IA a partir da sinopse da loja e de fatos conhecidos de cada obra.
+/* As falas dos vídeos do Folhear, um roteiro por livro (o nome é o do arquivo em capas/).
+   g = a primeira frase; h = a história; f = para quem é, no fecho.
+   Foram escritas com IA a partir da sinopse da loja e de fatos conhecidos de cada obra.
    Sem estragar o final e sem prometer o que o livro não entrega. */
 window.POSTS = {
   "quem-pensa-enriquece": { g: "Ele desistiu de cavar a um metro do ouro.", h: [

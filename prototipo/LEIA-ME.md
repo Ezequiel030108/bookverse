@@ -14,16 +14,16 @@ site no ar (`css/style.css`, `js/main.js`, `js/loja.js`). Não muda nada na loja
 - `ceu.js`: o fundo. Nuvem estelar, mais estrelas e três planetas bem pequenos,
   brancos e chapados, como símbolos. É
   desenhado uma vez só e desliza um pouco com a rolagem da página.
-- `feed.js`: "Folhear", o feed de postagens. Cada livro é um carrossel: o livro
-  em 3D com um gancho, a história em duas telas, as fotos reais e para quem é.
+- `feed.js`: "Folhear", vídeos curtos em tela cheia, um por livro. O vídeo é
+  montado na hora: foto real, livro em 3D, foto de perto e as falas de
+  `posts.js`. Legenda embaixo ("mais" abre), um toque pausa, dois curtem.
   Curtidas e comentários ficam só no aparelho de quem abre.
-- Entrada do Folhear (fim do `feed.js`): as fotos soltas ("Pode mexer"), que a
-  pessoa arrasta, e o botão com as fotos passando rápido. As duas usam `fotos/`,
-  miniaturas feitas das fotos reais da loja.
+- Botão Folhear (fim do `feed.js`): fotos passando rápido, de `fotos/`, que são
+  miniaturas das fotos reais da loja.
 - Modo leve: se os quadros atrasam, `app.js` põe a classe `leve` no site, que
   passa a desenhar metade dos quadros e desliga os enfeites caros.
-- `posts.js`: os textos das postagens, um por livro, escritos com IA. Livro sem
-  texto aqui aparece só com a capa e as fotos.
+- `posts.js`: as falas dos vídeos, um roteiro por livro, escritas com IA. Livro
+  sem roteiro aparece só com a foto e o título.
 - `estilo.css`: só o que muda em relação ao site.
 - `capas/`: `<id>.webp` é a capa; `<id>-verso.webp` e `<id>-lombada.webp` são
   opcionais (marque `verso` ou `lombada` no `dados.js`). Só entra imagem real da

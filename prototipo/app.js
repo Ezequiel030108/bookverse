@@ -94,15 +94,15 @@
     const n = Math.floor(sobra / 8.33); sobra -= n * 8.33;       // mesma velocidade em tela de 60 ou 120 Hz
     const tapado = coberto(), vivos = [], meio = innerWidth / 2, vai = parado ? 0 : 1;
     const noFeed = document.documentElement.classList.contains("feed-aberto");
-    livros.forEach((b, v) => { if (b.ver && (b.naJanela || (!tapado && (!noFeed || b.noFeed)))) vivos.push([b, v.getBoundingClientRect()]); });   // lê tudo antes de escrever
+    livros.forEach((b, v) => { if (b.ver && (b.naJanela || (!tapado && (b.noFeed ? b.ligado : !noFeed)))) vivos.push([b, v.getBoundingClientRect()]); });   // lê tudo antes de escrever
     vivos.forEach(([b, r]) => {
       const q = 16.7 / dt, dx = b.x === null ? 0 : (r.left - b.x) * q, dy = b.x === null ? 0 : (r.top - b.yy) * q; b.x = r.left; b.yy = r.top;
       const o1 = Math.sin(t / b.t1 + b.f1) * vai, o2 = Math.sin(t / b.t2 + b.f2) * vai, H = r.height;
       if (b.naJanela) pintar(b, { ry: BASE + b.giro + (b.arrasta ? 0 : o2 * 7), rx: 0, rz: o1 * 1.8, y: o1 * 7, es: 1 }, n);
       else if (b.noFeed) {
         // v: 0 com o livro na tela, ±1 um post abaixo ou acima. Ele entra girando com a rolagem.
-        const o = b.post.getBoundingClientRect(), v = entre(o.top / innerHeight, -1, 1), h = entre((r.left + r.width / 2 - o.left - o.width / 2) / o.width, -1, 1);
-        pintar(b, { ry: 16 + o2 * 20 + v * 75 - h * 70, rx: o1 * 5 + v * -18, rz: o1 * 3 + v * b.tomba * 2.4, y: o1 * 13, es: 1 - Math.abs(v) * .18 }, n);
+        const v = entre(r.top / innerHeight, -1, 1);
+        pintar(b, { ry: 16 + o2 * 12 + b.vez + v * 60, rx: o1 * 5 + v * -14, rz: o1 * 3 + v * b.tomba * 2, y: o1 * 13, es: 1 - Math.abs(v) * .15 }, n);
       } else {
         // f: -1 à esquerda, 0 no centro, 1 à direita. No centro o livro se alinha;
         // dos lados um olha para o outro, cada um tombado do seu jeito.
@@ -139,9 +139,11 @@
   window.BV3D = {
     por(vaga, l) {
       const img = new Image(); img.src = l.imagem; img.alt = "Capa de " + l.titulo;
-      const b = criar(l.m3d, img); b.noFeed = true; b.post = vaga.closest(".post"); b.ry.v = 70; vaga.appendChild(b.d); livros.set(vaga, b);
-      tamanho(b, Math.min(vaga.clientHeight * (b.m.caixa ? .72 : .92), vaga.clientWidth * .7 / b.m.r / (b.m.caixa ? 1.25 : 1))); visivel.observe(vaga);
+      const b = criar(l.m3d, img); b.noFeed = true; b.vez = 0; b.ligado = false; b.ry.v = -60; vaga.appendChild(b.d); livros.set(vaga, b);
+      tamanho(b, Math.min(vaga.clientHeight * .42, vaga.clientWidth * .6 / b.m.r / (b.m.caixa ? 1.25 : 1))); visivel.observe(vaga);
     },
+    // o vídeo diz quando o livro aparece e para que lado ele vira
+    cena(vaga, ligado, vez) { const b = livros.get(vaga); if (!b) return; b.ligado = ligado; b.vez = vez; if (ligado) acordar(); },
     tirar(vaga) { visivel.unobserve(vaga); livros.delete(vaga); }, acordar
   };
 
@@ -311,7 +313,7 @@
 
   /* ---------- o que precisa do servidor só avisa ---------- */
   document.addEventListener("click", e => {
-    const a = e.target.closest("a[href]"), b = e.target.closest("#modal-comprar,#modal-compartilhar");
+    const a = e.target.closest("a[href]"), b = e.target.closest("#modal-comprar,#modal-compartilhar,[data-enviar]");
     if (!b && (!a || /^https?:/.test(a.getAttribute("href")))) return;
     e.preventDefault(); e.stopPropagation();
     if (a && a.classList.contains("marca")) return scrollTo({ top: 0, behavior: "smooth" });

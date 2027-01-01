@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no" />
   <title>BookVerse, protótipo 2027</title>
-  <meta name="claude:search" content="Protótipo da loja de livros BookVerse: as novidades giram em órbita em 3D sobre o céu estrelado, as fileiras por gênero alinham o livro do centro e inclinam os vizinhos, e a seção Folhear é um feed de postagens em carrossel que conta um pouco de cada livro, com fotos dos exemplares, curtidas e comentários.">
+  <meta name="claude:search" content="Protótipo da loja de livros BookVerse: as novidades giram em órbita em 3D sobre o céu estrelado, as fileiras por gênero alinham o livro do centro e inclinam os vizinhos, e a seção Folhear é um vídeos curtos que contam um pouco de cada livro, com legenda, curtidas e comentários.">
   <meta name="robots" content="noindex">
   <base href="../">
   <link rel="icon" type="image/png" href="img/logo-96.png">
@@ -174,13 +174,8 @@
     </div>
   </section>
 
-  <!-- ===== FOLHEAR (fotos soltas e um botão; abrem o feed de prototipo/feed.js) ===== -->
-  <section class="folhear" aria-labelledby="mexer-titulo">
-    <h2 class="fileira-titulo" id="mexer-titulo">Pode mexer</h2>
-    <p>Arraste as fotos e toque na que quiser ver.</p>
-    <div class="mesa" id="mesa"></div>
-    <button class="bt-folhear" id="folhear" type="button"><span class="folhear-fotos" aria-hidden="true"></span><b>Folhear</b></button>
-  </section>
+  <!-- ===== FOLHEAR (um botão; abre os vídeos curtos de prototipo/feed.js) ===== -->
+  <div class="folhear"><button class="bt-folhear" id="folhear" type="button"><span class="folhear-fotos" aria-hidden="true"></span><b>Folhear</b></button></div>
 
   <!-- ===== CATÁLOGO (fileiras) ===== -->
   <main id="main">
