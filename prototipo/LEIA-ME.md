@@ -12,7 +12,8 @@ site no ar (`css/style.css`, `js/main.js`, `js/loja.js`). Não muda nada na loja
   para o outro. Na janela do livro dá para girar arrastando.
   Para mudar o ritmo da órbita: o `.12` em `corrente`, na função `orbitar`.
 - `ceu.js`: o fundo. Nuvem estelar, mais estrelas e três planetas bem pequenos,
-  desenhados uma vez só; deslizam um pouco com a rolagem da página.
+  brancos e chapados, como símbolos. É
+  desenhado uma vez só e desliza um pouco com a rolagem da página.
 - `feed.js`: "Folhear", o feed de postagens. Cada livro é um carrossel: o livro
   em 3D com um gancho, a história em duas telas, as fotos reais e para quem é.
   Curtidas e comentários ficam só no aparelho de quem abre.

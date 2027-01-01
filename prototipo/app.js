@@ -84,20 +84,20 @@
     vivos.forEach(([b, r]) => {
       const q = 16.7 / dt, dx = b.x === null ? 0 : (r.left - b.x) * q, dy = b.x === null ? 0 : (r.top - b.yy) * q; b.x = r.left; b.yy = r.top;
       const o1 = Math.sin(t / b.t1 + b.f1) * vai, o2 = Math.sin(t / b.t2 + b.f2) * vai, H = r.height;
-      if (b.naJanela) pintar(b, { ry: BASE + b.giro + (b.arrasta ? 0 : o2 * 7), rx: 0, rz: o1 * 1.2, y: o1 * 4, es: 1 }, n);
+      if (b.naJanela) pintar(b, { ry: BASE + b.giro + (b.arrasta ? 0 : o2 * 7), rx: 0, rz: o1 * 1.8, y: o1 * 7, es: 1 }, n);
       else if (b.noFeed) {
         // v: 0 com o livro na tela, ±1 um post abaixo ou acima. Ele entra girando com a rolagem.
         const o = b.post.getBoundingClientRect(), v = entre(o.top / innerHeight, -1, 1), h = entre((r.left + r.width / 2 - o.left - o.width / 2) / o.width, -1, 1);
-        pintar(b, { ry: 16 + o2 * 20 + v * 75 - h * 70, rx: o1 * 5 + v * -18, rz: o1 * 3 + v * b.tomba * 2.4, y: o1 * 9, es: 1 - Math.abs(v) * .18 }, n);
+        pintar(b, { ry: 16 + o2 * 20 + v * 75 - h * 70, rx: o1 * 5 + v * -18, rz: o1 * 3 + v * b.tomba * 2.4, y: o1 * 13, es: 1 - Math.abs(v) * .18 }, n);
       } else {
         // f: -1 à esquerda, 0 no centro, 1 à direita. No centro o livro se alinha;
         // dos lados um olha para o outro, cada um tombado do seu jeito.
         const f = entre((r.left + r.width / 2 - meio) / (r.width * .95), -1.25, 1.25), fora = Math.min(1, Math.abs(f));
         pintar(b, {
           ry: -f * 40 + fora * (b.vira + o2 * 13) + (1 - fora) * o2 * 9 + entre(dx * 1.5, -34, 34),
-          rx: o1 * 3 * fora + entre(dy * -.6, -14, 14),
-          rz: fora * (b.tomba + o1 * 5.5) + (1 - fora) * o1 * 2 + entre(dx * .6, -17, 17),
-          y: H * (fora * b.sobe + o1 * .034),
+          rx: o2 * (2.5 + fora * 2.5) + entre(dy * -.6, -14, 14),
+          rz: fora * (b.tomba + o1 * 7) + (1 - fora) * o1 * 2.8 + entre(dx * .6, -17, 17),
+          y: H * (fora * b.sobe - .048 + o1 * .056),
           es: 1.04 - fora * .12
         }, n);
       }
@@ -135,7 +135,7 @@
   const palco = document.getElementById("orbita"), roda = palco.querySelector(".orbita-livros"), tela = palco.querySelector("canvas"), ctx = tela.getContext("2d");
   const ficha = document.getElementById("orbita-ficha"), VOLTA = Math.PI * 2;
   const orb = { ls: [], g: 0, w: 0, deriva: -1, folga: 1, destino: null, chegou: 0, frente: -1, ver: false, W: 0, H: 0, torta: .13, alta: .58 };
-  const poeira = Array.from({ length: 130 }, () => ({ a: sorte(0, VOLTA), r: sorte(.72, 1.34), h: sorte(-.05, .05), v: sorte(.012, .05), t: sorte(.5, 1.7), c: Math.random() < .35 ? "255,217,102" : "216,202,255", f: sorte(0, 6) }));
+  const poeira = Array.from({ length: 130 }, () => ({ a: sorte(0, VOLTA), r: sorte(.72, 1.34), h: sorte(-.05, .05), v: sorte(.012, .05), t: sorte(.5, 1.7), c: "255,255,255", f: sorte(0, 6) }));
   /* Câmera um pouco acima da órbita, que é levemente torta. */
   function projetar(a, raio, alt) {
     const R = orb.R * raio, X = Math.sin(a) * R, Z = Math.cos(a) * R, s = orb.P / (orb.P + orb.R - Z);
@@ -177,9 +177,9 @@
       if (c > melhor) { melhor = c; qual = i; }
       // endireita aos poucos conforme chega à frente, sem encaixe
       const fora = Math.min(1, tras * 2.4), solto = fora * fora * (3 - 2 * fora);
-      pintar(b, { ry: -s * 46 + solto * b.vira + o2 * (10 + solto * 9) + embalo * 9, rx: o3 * (4 + solto * 4),
-        rz: solto * b.tomba * 1.3 + o1 * (2.6 + solto * 4) + embalo * 3, y: orb.H * o3 * .02, es: 1 }, n);
-      o.el.style.transform = `translate3d(${(p.x + o2 * 5 * p.s).toFixed(1)}px,${p.y.toFixed(1)}px,0) scale(${p.s.toFixed(3)})`;
+      pintar(b, { ry: -s * 46 + solto * b.vira + o2 * (10 + solto * 9) + embalo * 9, rx: o3 * (6 + solto * 5),
+        rz: solto * b.tomba * 1.3 + o1 * (3.8 + solto * 5) + embalo * 3, y: orb.H * o3 * .042, es: 1 }, n);
+      o.el.style.transform = `translate3d(${(p.x + o2 * 10 * p.s).toFixed(1)}px,${p.y.toFixed(1)}px,0) scale(${p.s.toFixed(3)})`;
       const z = Math.round((c + 1) * 50) + 1, luz = Math.round((.42 + .58 * Math.pow((c + 1) / 2, .8)) * 25) / 25;
       if (o.z !== z) o.el.style.zIndex = o.z = z;
       if (o.luz !== luz) { o.luz = luz; o.el.style.filter = luz > .97 ? "none" : `brightness(${luz})`; }

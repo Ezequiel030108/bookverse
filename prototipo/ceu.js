@@ -1,4 +1,4 @@
-/* O céu do site, mais cheio: nuvem estelar, estrelas e planetas pequenos ao longe.
+/* O céu do site, mais cheio: nuvem estelar, estrelas e planetas pequenos em branco.
    É desenhado uma vez; depois só desliza com a rolagem. Cores do próprio site. */
 (function () {
   "use strict";
@@ -22,28 +22,33 @@
   }
   function estrelas(c, W, H, quantas, maior) {
     for (let i = 0; i < quantas; i++) {
-      const x = entre(0, W), y = entre(0, H), t = .35 + Math.pow(r(), 7) * maior, cor = r() < .16 ? "255,226,150" : r() < .3 ? "190,205,255" : "255,255,255";
+      const x = entre(0, W), y = entre(0, H), t = .35 + Math.pow(r(), 7) * maior, cor = "255,255,255";
       c.fillStyle = `rgba(${cor},${entre(.35, .95).toFixed(2)})`; c.beginPath(); c.arc(x, y, t, 0, VOLTA); c.fill();
       if (t > maior * .85) { const g = c.createRadialGradient(x, y, 0, x, y, t * 4.5); g.addColorStop(0, `rgba(${cor},.3)`); g.addColorStop(1, `rgba(${cor},0)`); c.fillStyle = g; c.fillRect(x - t * 5, y - t * 5, t * 10, t * 10); }
     }
   }
-  function planeta(c, x, y, R, claro, escuro, anel) {
-    c.save(); c.translate(x, y); c.rotate(-.38); c.globalAlpha = .85;
-    const meioAnel = (a, b) => { c.strokeStyle = anel; c.lineWidth = R * .2; c.beginPath(); c.ellipse(0, 0, R * 1.95, R * .5, 0, a, b); c.stroke(); };
-    if (anel) meioAnel(Math.PI, VOLTA);
-    const g = c.createRadialGradient(-R * .45, -R * .5, R * .1, 0, 0, R * 1.08); g.addColorStop(0, claro); g.addColorStop(.55, escuro); g.addColorStop(1, "#150a3c");
-    c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, VOLTA); c.fill();
-    if (anel) meioAnel(0, Math.PI);
-    c.restore();
+  /* Símbolos brancos e chapados, como um desenho de logo: sem luz, sombra nem cor. */
+  function simbolo(c, x, y, R, tipo, dpr) {
+    const L = R * 5, t = document.createElement("canvas"); t.width = t.height = Math.ceil(L * dpr);
+    const d = t.getContext("2d"); d.scale(dpr, dpr); d.translate(L / 2, L / 2); d.rotate(-.38); d.fillStyle = d.strokeStyle = "#fff";
+    const bola = (X, r) => { d.beginPath(); d.arc(X, 0, r, 0, VOLTA); d.fill(); };
+    const anel = (larg, a, b) => { d.lineWidth = larg; d.beginPath(); d.ellipse(0, 0, R * 1.9, R * .5, 0, a, b); d.stroke(); };
+    bola(0, R);
+    if (tipo === "lua") { d.globalCompositeOperation = "destination-out"; bola(R * .55, R * .88); }
+    if (tipo === "anel") {
+      d.globalCompositeOperation = "destination-out"; anel(R * .5, 0, Math.PI);      // respiro entre o anel e o planeta
+      d.globalCompositeOperation = "source-over"; anel(R * .17, -.42, Math.PI + .42);
+    }
+    c.globalAlpha = .6; c.drawImage(t, x - L / 2, y - L / 2, L, L); c.globalAlpha = 1;
   }
   let larg = 0;
   function desenhar() {
     const W = innerWidth, H = longe.offsetHeight; if (!H || W === larg) return; larg = W; sem = 7 * 16807;
     const dpr = Math.min(devicePixelRatio || 1, 2), area = W * H / 1e5, [a, b] = [longe, perto].map(t => { t.width = W * dpr; t.height = H * dpr; const c = t.getContext("2d"); c.scale(dpr, dpr); return c; });
     nebulosa(a, W, H); estrelas(a, W, H, area * 75, .9); estrelas(b, W, H, area * 13, 1.25);
-    planeta(a, W * .86, H * .47, 11, "#ffe3b0", "#b0698f", "rgba(232,205,255,.6)");
-    planeta(a, W * .1, H * .69, 6, "#bfe6ff", "#4a5cc0");
-    planeta(a, W * .7, H * .9, 4, "#ffc4e6", "#8a3f92");
+    simbolo(a, W * .88, H * .47, 11, "anel", dpr);
+    simbolo(a, W * .1, H * .69, 8, "lua", dpr);
+    simbolo(a, W * .7, H * .9, 4, "", dpr);
   }
   let pede = 0;
   function rolar() { pede = 0; const f = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight), s = longe.offsetHeight - innerHeight;
