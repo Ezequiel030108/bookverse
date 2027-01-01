@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="em3d">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -45,6 +45,7 @@
   <link rel="preload" href="/fonts/inter-latin-v20.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/playfair-latin-v40.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css?v=galeria1" />
+  <link rel="stylesheet" href="css/livros3d.css?v=1" />
   <!-- Link direto de busca (?busca=...): a vitrine abre sem o carrossel.
        Marca isso JÁ, antes do 1º desenho, para nada "pular" na tela. -->
   <script>try{if((new URLSearchParams(location.search).get("busca")||"").trim())document.documentElement.classList.add("abre-busca")}catch(e){}</script>
@@ -77,6 +78,8 @@
 
   <!-- ===== CÉU DE FUNDO (estrelas + meteoros do site inteiro) ===== -->
   <div class="ceu-global" aria-hidden="true">
+    <canvas class="ceu-longe"></canvas><canvas class="ceu-perto"></canvas>
+    <span class="cometa"></span>
     <span class="meteoro meteoro-1"></span>
     <span class="meteoro meteoro-2"></span>
     <span class="meteoro meteoro-3"></span>
@@ -159,6 +162,7 @@
        NÃO coloque defer/async nestes 4 scripts. -->
   <script src="js/util.js?v=webp1"></script>
   <script src="js/livros.js?v=fotos2"></script>
+  <script src="js/capas3d.js?v=1"></script>
   <script src="js/precos.js?v=promo2"></script>
   <script src="js/promo.js?v=1"></script>
 
@@ -177,6 +181,10 @@
     </div>
     <!-- A faixa estrelada: só o carrossel dentro dela -->
     <div class="hero-faixa">
+      <!-- Os livros em órbita (js/livros3d.js). Se ele não carregar, volta o
+           carrossel de baixo (.hero-vitrine). -->
+      <div class="orbita" id="orbita"><canvas aria-hidden="true"></canvas><div class="orbita-livros"></div></div>
+      <div class="orbita-ficha" id="orbita-ficha"></div>
       <div class="hero-vitrine">
         <div class="hero-janela" id="hero-janela">
           <div class="hero-palco" id="hero-palco">
@@ -212,6 +220,9 @@
       <button class="hero-seta hero-prox" type="button" aria-label="Próxima novidade">&#8250;</button>
     </div>
   </section>
+
+  <!-- ===== FOLHEAR (abre os vídeos curtos, js/folhear.js) ===== -->
+  <div class="folhear"><button class="bt-folhear" id="folhear" type="button"><span class="folhear-fotos" aria-hidden="true"></span><b>Folhear</b></button></div>
 
   <!-- ===== CATÁLOGO (fileiras) ===== -->
   <main id="main">
@@ -393,7 +404,14 @@
   <script src="js/auth.js?v=rapido2" data-sem-pressa></script>
   <script src="js/cart.js"></script>
   <script src="js/catalogo.js?v=rapido1"></script>
-  <script src="js/main.js?v=galeria1"></script>
+  <script src="js/main.js?v=3d1"></script>
   <script src="js/loja.js"></script>
+  <script src="js/ceu.js?v=1"></script>
+  <script src="js/livros3d.js?v=1"></script>
+  <!-- Deu algum erro nos livros em 3D? Volta o carrossel simples. -->
+  <script>if(!(window.BV3D&&BV3D.pronto))document.documentElement.classList.remove("em3d")</script>
+  <script src="js/historias.js?v=1"></script>
+  <script src="js/folhear.js?v=1"></script>
+  <script src="js/instalar.js?v=1"></script>
 </body>
 </html>

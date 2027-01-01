@@ -44,6 +44,7 @@ const IGNORAR = new Set([
   "og-moldura.jpg",       // moldura lida pelo servidor (api/capa.js)
   "icone-180.png",        // ícone do iPhone (precisa ser PNG)
   "icone-192.png",        // ícone do manifest (Android)
+  "icone-app-512.png",    // ícone de quem instala o site (Android)
   "logo.png",             // manifest, prévia de link e Google
   "bookverse-titulo.png"  // e-mails; o WebP do site já existe (menor, 398×96)
 ]);

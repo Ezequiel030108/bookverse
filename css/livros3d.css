@@ -1,0 +1,172 @@
+/* Livros em 3D, órbita das novidades, Folhear e o céu. Vem depois do style.css. */
+.capa.vaga3d,.modal-capa.vaga3d,.card-livro:hover .capa.vaga3d{position:relative;overflow:visible;border-radius:0;box-shadow:none;background:none;display:grid;place-items:center;perspective:850px;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.livro3d{position:relative;align-self:end;margin-bottom:3%;width:var(--l);height:var(--a);transform-style:preserve-3d;will-change:transform}
+.astro .livro3d{margin:0}
+.fileira-grade .card-livro{min-width:0}
+.fileira-grade .vaga3d{grid-template:100%/100%}
+.livro3d>*,.livro3d>.frente{position:absolute;display:block;backface-visibility:hidden}
+.livro3d>.frente,.capa .livro3d>.frente{inset:0;width:100%;height:100%;object-fit:fill;transform:translateZ(calc(var(--e)/2));border-radius:1px 3px 3px 1px;-webkit-user-drag:none}
+.livro3d>img.costas,.livro3d>.costas{inset:0;background:var(--cor);transform:rotateY(180deg) translateZ(calc(var(--e)/2));border-radius:3px 1px 1px 3px}
+.livro3d .lomb{left:0;top:0;height:100%;width:var(--e);background:linear-gradient(90deg,rgb(0 0 0/.3),rgb(0 0 0/.06) 60%,rgb(0 0 0/.22)),var(--img,none) 0 0/100% 100%,var(--cor);transform:translateX(-50%) rotateY(-90deg)}
+.livro3d .pag{right:1px;top:0;height:100%;width:var(--e);background:repeating-linear-gradient(90deg,#d9cfb8 0 1px,#f1ead8 1px 3px);transform:translateX(50%) rotateY(90deg)}
+.livro3d .cima,.livro3d .baixo{left:0;right:0;height:var(--e);background:repeating-linear-gradient(0deg,#d9cfb8 0 1px,#f1ead8 1px 3px)}
+.livro3d .cima{top:0;transform:translateY(-50%) rotateX(90deg)}
+.livro3d.caixa .cima{background:var(--tampo,none) 0 0/100% 100%,var(--cor)!important}
+.livro3d .baixo{bottom:0;transform:translateY(50%) rotateX(-90deg)}
+.livro3d.caixa .pag,.livro3d.caixa .cima,.livro3d.caixa .baixo{background:linear-gradient(rgb(0 0 0/.25),rgb(0 0 0/.25)),var(--cor)}
+/* sombra no "chão": encolhe quando o livro sobe */
+.chao{position:absolute;left:10%;right:10%;bottom:-3%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgb(3 0 18/.85),transparent);pointer-events:none}
+.vaga3d .capa-overlay{display:none}
+.vaga3d .selo,.vaga3d .card-add{z-index:2}
+
+.modal-capa.vaga3d{width:176px;margin-top:8px;touch-action:pan-y;cursor:grab}
+.modal-capa.vaga3d.girando{cursor:grabbing}
+.modal-capa.vaga3d::after{display:none}
+.gira-dica{align-self:center;display:flex;align-items:center;gap:6px;margin:-6px 0 -10px;min-height:44px;font-size:.84rem;color:var(--lavanda)}
+.gira-dica button{min-height:44px;padding:0 6px;font:inherit;font-weight:600;color:var(--lavanda-clara);text-decoration:underline;text-underline-offset:4px}
+
+/* ---------- novidades em órbita ---------- */
+/* se o js/livros3d.js não carregar, o index.html tira o "em3d" e volta o carrossel */
+.em3d .hero-vitrine,html:not(.em3d) :is(.orbita,.orbita-ficha,.folhear){display:none}
+.hero-faixa{border:0;background:none;padding:0 0 6px;overflow:clip}
+.hero-cabecalho{padding-bottom:0}
+.orbita{position:relative;z-index:1;height:clamp(360px,102vw,480px);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;isolation:isolate}
+.orbita:active{cursor:grabbing}
+.orbita canvas{position:absolute;inset:0;width:100%;height:100%}
+.astro{position:absolute;left:0;top:0;perspective:900px;cursor:pointer;will-change:transform;-webkit-tap-highlight-color:transparent}
+.astro:focus-visible{outline:2px solid var(--estrela);outline-offset:8px}
+.orbita-ficha{position:relative;z-index:2;height:172px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.orbita-nome{position:absolute;inset:0;padding:0 22px;text-align:center;opacity:0;visibility:hidden;transform:translateX(var(--x,0));transition:transform .28s cubic-bezier(.2,.8,.3,1),opacity .16s,visibility 0s .2s}
+.orbita-nome.sim{opacity:1;visibility:visible;transform:none;transition:transform .28s cubic-bezier(.2,.8,.3,1),opacity .2s}
+.orbita-nome .titulo{min-height:3.1rem;display:grid;place-items:end center}
+.orbita-nome .hero-livro-titulo{font-size:clamp(1.25rem,5.2vw,2rem)}
+.orbita-nome .hero-acoes{justify-content:center}
+
+/* ---------- fileiras: o do meio alinha, os vizinhos se olham ---------- */
+.fileira-area{overflow-x:clip}
+@media(max-width:639px){
+  .fileira-trilho{--card-largura:clamp(138px,45vw,186px);gap:16px;padding:14px calc(50% - var(--card-largura)/2) 14px;scroll-padding:0;scroll-snap-type:x proximity}
+  .fileira-trilho .card-livro{scroll-snap-align:center}
+}
+
+/* ---------- folhear ---------- */
+.folhear{position:relative;z-index:1;max-width:520px;margin:20px auto 18px;padding:0 34px}
+.modo-busca .folhear{display:none}
+.bt-folhear{position:relative;display:block;width:100%;height:74px;padding:0;border-radius:37px;background:#efe9ff;box-shadow:0 0 0 2px rgb(255 255 255/.85),0 0 18px 1px rgb(165 130 255/.32);-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.bt-folhear:active{transform:scale(.97)}
+.bt-folhear:focus-visible{outline:3px solid var(--estrela);outline-offset:6px}
+.folhear-fotos{position:absolute;inset:0;display:flex;border-radius:inherit;overflow:hidden}
+.folhear-fotos>i{position:relative;flex:1;overflow:hidden}
+.folhear-fotos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;visibility:hidden}
+.folhear-fotos img.sim{visibility:visible}
+.folhear-fotos::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 46% 62% at 50% 50%,rgb(255 255 255/.8) 22%,rgb(255 255 255/0))}
+.folhear b{position:relative;font:800 clamp(1.7rem,7.6vw,2.05rem)/1 'Playfair Display',Georgia,serif;color:#000;letter-spacing:-.01em}
+.feed::-webkit-scrollbar,.fotos::-webkit-scrollbar{display:none}
+.camada{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;background:var(--noite-profunda)}
+.camada[hidden]{display:none}
+html.feed-aberto,html.feed-aberto body{overflow:hidden!important}
+.feed{width:100%;height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;outline:0;scrollbar-width:none;background:#05020f}
+.feed::-webkit-scrollbar{display:none}
+.camada svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.post{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#05020f;color:#fff;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+/* no computador o vídeo fica em pé, no meio, como no celular */
+@media(min-width:640px){.feed{width:min(460px,58vh)}#c-feed{background:#05020f}}
+.feed-voltar{position:absolute;z-index:5;left:max(6px,calc(50% - min(460px,58vh)/2 + 6px));top:calc(8px + env(safe-area-inset-top));width:48px;height:48px;display:grid;place-items:center;color:#fff;filter:drop-shadow(0 1px 3px rgb(0 0 0/.7))}
+@media(max-width:639px){.feed-voltar{left:6px}}
+/* as cenas: a foto de verdade, o livro em 3D, a foto mais de perto */
+.cena{position:absolute;inset:0;visibility:hidden}
+.cena.sim{visibility:visible}
+.cena img.chapa{width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+.cena.sim .chapa{animation:chega 11s linear both}
+.cena.perto.sim .chapa{animation:passeia 12s ease-in-out both}
+.cena.palco3d{display:grid;place-items:center;perspective:1100px;padding-bottom:14vh;background:url(../img/estrelas-1-2x.png) 0 0/440px,url(../img/estrelas-2-2x.png) 60px 90px/320px,radial-gradient(ellipse 95% 55% at 50% 42%,color-mix(in srgb,var(--cor) 34%,#3a229a),transparent 78%),#0a0524}
+.palco3d .livro3d{align-self:center;margin:0}
+.post.parado .chapa{animation-play-state:paused!important}
+/* leve balanço de quem está filmando com a mão */
+@keyframes chega{0%{transform:scale(1.02)}30%{transform:scale(1.1) translate(-.6%,.5%) rotate(.3deg)}65%{transform:scale(1.2) translate(.7%,-.4%) rotate(-.25deg)}100%{transform:scale(1.3) translate(-.2%,.6%)}}
+@keyframes passeia{0%{transform:scale(1.9) translate(3%,9%)}45%{transform:scale(1.8) translate(-4%,1%) rotate(.5deg)}100%{transform:scale(1.55) translate(2%,-3%)}}
+.sombra{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgb(5 2 15/.5),transparent 17%),linear-gradient(transparent 52%,rgb(5 2 15/.55) 72%,rgb(5 2 15/.94) 94%)}
+.fala{position:absolute;left:24px;right:24px;top:calc(72px + env(safe-area-inset-top));margin:0;text-align:center;pointer-events:none;font:700 clamp(1.12rem,5.2vw,1.38rem)/1.62 Inter,system-ui,sans-serif;text-wrap:balance}
+@media(max-height:600px){.fala{font-size:1.02rem;top:60px}}
+.fala span{padding:.2em .5em;border-radius:.34em;background:#fff;color:#14082f;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.fala.gancho span{background:var(--estrela);color:#1b1002}
+/* lado direito */
+.lateral{position:absolute;z-index:3;right:6px;bottom:calc(112px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.lateral button{width:58px;min-height:58px;padding:0;display:grid;justify-items:center;align-content:center;gap:3px;color:#fff;font-size:.74rem;font-weight:600;text-shadow:0 1px 3px rgb(0 0 0/.8)}
+.lateral svg{width:32px;height:32px;stroke-width:1.9;filter:drop-shadow(0 1px 3px rgb(0 0 0/.6))}
+.lateral .gostou svg{fill:var(--estrela);stroke:var(--estrela)}
+/* embaixo: nome, legenda e preço */
+.baixo-post{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:0 14px calc(14px + env(safe-area-inset-bottom))}
+.quem{display:flex;align-items:center;gap:8px;margin-right:64px;font-size:.86rem;font-weight:600}
+.quem img{width:28px;height:28px;padding:3px;border-radius:50%;background:var(--indigo-claro);object-fit:contain}
+.baixo-post h3{margin:8px 64px 0 0;font:700 1.16rem/1.25 'Playfair Display',Georgia,serif;text-shadow:0 1px 4px rgb(0 0 0/.7)}
+.baixo-post h3 span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.baixo-post h3 small{display:block;font:500 .86rem/1.4 Inter,system-ui,sans-serif;opacity:.85}
+.legenda{display:block;width:calc(100% - 64px);margin:5px 0 12px;padding:0;text-align:left;color:#fff;font:400 .95rem/1.45 Inter,system-ui,sans-serif;text-shadow:0 1px 3px rgb(0 0 0/.7)}
+.legenda span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.legenda b{display:inline-block;padding:3px 12px 3px 0;font-weight:700}
+.lendo .legenda{width:100%}
+.lendo .legenda span{display:block;max-height:46vh;max-height:46dvh;overflow-y:auto;overscroll-behavior:contain}
+.lendo .lateral,.lendo .fala{visibility:hidden}
+.post::before{content:"";position:absolute;inset:0;z-index:1;background:rgb(5 2 15/.74);opacity:0;pointer-events:none;transition:opacity .2s}
+.post.lendo::before{opacity:1}
+.compra{display:flex;align-items:center;gap:10px;padding:7px;border-radius:14px;background:rgb(38 26 92/.92)}
+.compra .p-ver{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0;text-align:left;color:#fff}
+.compra .p-ver img{flex:none;width:34px;height:46px;object-fit:cover;border-radius:3px}
+.compra .p-ver span{min-width:0}
+.compra strong{display:block;font-size:1.1rem;line-height:1.25;color:var(--estrela)}
+.compra small{display:block;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}
+.compra .p-levar{flex:none;min-height:46px;min-width:122px;padding:0 16px;border-radius:10px;background:var(--estrela);color:#1b1002;font-weight:700;font-size:.95rem}
+.tempo{position:absolute;z-index:4;left:0;right:0;bottom:0;height:3px;background:rgb(255 255 255/.2)}
+.tempo i{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:0 0}
+.pausa{position:absolute;z-index:2;left:50%;top:42%;width:76px!important;height:76px!important;margin:-38px;padding:18px;border-radius:50%;background:rgb(5 2 15/.5);fill:#fff!important;stroke:none!important;opacity:0;pointer-events:none;transition:opacity .15s}
+.pausado .pausa{opacity:1}
+.lendo .pausa{opacity:0}
+.salto{position:absolute;z-index:3;width:140px!important;height:140px!important;margin:-70px;pointer-events:none;fill:var(--estrela)!important;stroke:none!important;animation:salto .8s both}
+@keyframes salto{0%{transform:scale(.2);opacity:0}35%{transform:scale(1.1);opacity:1}65%{transform:scale(1);opacity:1}100%{transform:scale(1.15) translateY(-50px);opacity:0}}
+
+/* ---------- janela do livro: a descrição aparece logo ---------- */
+@media(max-width:699px){
+  .modal-capa.vaga3d{width:132px;margin-top:2px}
+  .gira-dica{margin:-12px 0 -16px}
+  #modal .modal-conteudo{gap:12px}
+  #modal .modal-acoes{flex-direction:row}#modal .modal-acoes .botao-loja{flex:1;padding-inline:8px;font-size:.9rem}
+  #modal .modal-suporte{margin-top:4px}
+  #modal .modal-sinopse{order:3;-webkit-line-clamp:unset}
+}
+
+/* ---------- céu do site, mais cheio (ceu.js) ---------- */
+.ceu-global canvas{position:absolute;left:0;top:0;width:100%;height:130lvh;will-change:transform}
+.ceu-global .ceu-perto{animation:cintilar 6s ease-in-out infinite alternate}
+.cometa{position:absolute;top:9%;left:0;width:210px;height:12px;opacity:0;background:radial-gradient(ellipse 100% 50% at 0 50%,rgb(255 255 255/.7),rgb(255 255 255/.2) 45%,transparent 72%);animation:cometa 38s linear 5s infinite}
+.cometa::before{content:"";position:absolute;left:-4px;top:1px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 8px 1px rgb(255 255 255/.5)}
+.ceu-global .meteoro{background:linear-gradient(90deg,#fff,rgb(255 255 255/.45) 25%,transparent 80%);filter:none}
+.ceu-global .meteoro::after{background:#fff;box-shadow:0 0 8px 1px rgb(255 255 255/.5)}
+/* bem mais lento que os meteoros: leva 13 s para cruzar a tela */
+@keyframes cometa{0%{transform:translate(105vw,0) rotate(-14deg);opacity:0}3%{opacity:.9}30%{opacity:.9}34%{transform:translate(calc(-15vw - 220px),calc(30vw + 55px)) rotate(-14deg);opacity:0}100%{transform:translate(calc(-15vw - 220px),calc(30vw + 55px)) rotate(-14deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.cometa{display:none}.ceu-global .ceu-perto{animation:none}}
+
+/* ---------- leveza: nada de vidro fosco por cima do que se mexe ---------- */
+.topbar.rolado{background:rgb(12 6 38/.97)!important}
+.topbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.hero-seta,.card-add,.selo,.modal-fundo,.drawer-fundo{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.livro3d{will-change:auto}.livro3d.perto{will-change:transform}
+.livro3d:not(.perto){visibility:hidden}
+.livro3d.sem-esq .lomb,.livro3d.sem-dir .pag,.livro3d.sem-costas>.costas{display:none}
+html.leve body::before,html.leve body::after,html.leve .ceu-perto{animation:none!important}
+/* livro sem capa oficial: a foto do exemplar flutua como um cartão */
+.livro3d.foto>.frente,.livro3d.foto>.costas{border-radius:9px;object-fit:cover}
+.livro3d.foto>.lomb,.livro3d.foto>.pag,.livro3d.foto>.cima,.livro3d.foto>.baixo{display:none}
+
+/* ---------- aviso "adicionar à tela inicial" (js/instalar.js) ---------- */
+.instalar{position:fixed;z-index:55;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 4px 10px 12px;border-radius:16px;background:#251859;border:1px solid var(--vidro-borda);box-shadow:0 10px 30px rgb(0 0 0/.45);color:#fff;animation:sobe .35s cubic-bezier(.2,.8,.3,1)}
+.instalar img{flex:none;width:46px;height:46px;border-radius:11px}
+.instalar p{flex:1;min-width:0;margin:0;font-size:.84rem;line-height:1.4;color:var(--lavanda-clara)}
+.instalar b{display:block;font-size:.95rem;color:#fff}
+.instalar span svg{width:17px;height:17px;vertical-align:-3px;margin:0 1px}
+.instalar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.instalar-sim{flex:none;min-height:44px;padding:0 14px;border-radius:10px;background:var(--estrela);color:#1b1002;font-weight:700;font-size:.9rem}
+.instalar-nao{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--lavanda)}
+@keyframes sobe{from{transform:translateY(120%)}}
+@media(prefers-reduced-motion:reduce){.instalar{animation:none}}
+.livro3d>.frente.capa-fallback{display:flex}

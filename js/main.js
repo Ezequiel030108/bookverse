@@ -151,11 +151,13 @@ function linkInstagram() {
 /* A capa aparece sempre em WebP (mais leve); data-orig guarda o original
    para o caso raro de o WebP faltar (veja js/util.js). */
 function capaHTML(livro, lazy = true, prioridade = false) {
-  const src = window.Util ? window.Util.imagemSrcSegura(livro.imagem) : livro.imagem;
+  // Capa oficial do livro, quando há (js/capas3d.js). Sem ela, a foto do cadastro.
+  const id = idLivro(livro), oficial = window.Capas3D && window.Capas3D.de(id).frente;
+  const src = oficial || (window.Util ? window.Util.imagemSrcSegura(livro.imagem) : livro.imagem);
   const webp = window.Util ? window.Util.imagemWebp(src) : src;
   return src
-    ? `<img src="${esc(webp)}"${webp !== src ? ` data-orig="${esc(src)}"` : ''} alt="Capa de ${esc(livro.titulo)}"${lazy ? ' loading="lazy"' : ''}${prioridade ? ' fetchpriority="high"' : ''} />`
-    : `<div class="capa-fallback ${varianteFallback(livro.titulo)}" aria-hidden="true">${esc((livro.titulo || "?").charAt(0).toUpperCase())}</div>`;
+    ? `<img data-livro="${esc(id)}" src="${esc(webp)}"${webp !== src ? ` data-orig="${esc(src)}"` : ''} alt="Capa de ${esc(livro.titulo)}"${lazy ? ' loading="lazy"' : ''}${prioridade ? ' fetchpriority="high"' : ''} />`
+    : `<div data-livro="${esc(id)}" class="capa-fallback ${varianteFallback(livro.titulo)}" aria-hidden="true">${esc((livro.titulo || "?").charAt(0).toUpperCase())}</div>`;
 }
 
 /* Quantas unidades estão bloqueadas (reservadas ou já vendidas). */
@@ -736,7 +738,7 @@ let assinaturaHero = "";   // o que está desenhado no carrossel agora
    se não houver capa). Serve para deixar o que não é urgente — as outras
    capas, a busca do catálogo fresco — para depois da imagem principal. */
 function depoisDaPrimeiraCapa(fn) {
-  const img = heroPalco.querySelector(".hero-slide img");
+  const img = document.querySelector("#orbita .astro img") || heroPalco.querySelector(".hero-slide img");
   let feito = false;
   const ir = () => { if (feito) return; feito = true; requestAnimationFrame(() => setTimeout(fn, 0)); };
   if (!img || img.complete || hero.hidden) { ir(); return; }
@@ -1131,7 +1133,10 @@ let viewerTitulo = "";
 /* Fotos extras do exemplar (campo "fotos" em js/livros.js), só as de
    endereço seguro. Livro sem o campo → lista vazia (janela como sempre). */
 function fotosDoLivro(livro) {
-  const lista = Array.isArray(livro && livro.fotos) ? livro.fotos : [];
+  let lista = Array.isArray(livro && livro.fotos) ? livro.fotos : [];
+  // A vitrine mostra a capa oficial: a foto do cadastro é a do exemplar.
+  const m = window.Capas3D && livro ? window.Capas3D.de(idLivro(livro)) : null;
+  if (!lista.length && m && m.frente && !m.semFoto && livro.imagem) lista = [livro.imagem];
   return lista
     .map(f => window.Util ? window.Util.imagemSrcSegura(f) : String(f || ""))
     .filter(Boolean);
