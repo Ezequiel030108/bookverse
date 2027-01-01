@@ -6,7 +6,7 @@
   const $ = id => document.getElementById(id);
   const LIVROS = window.LIVROS_PROTO, porId = new Map(LIVROS.map(l => [l.id, l]));
   const esc = t => String(t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-  const real = v => "R$ " + v.toLocaleString("pt-BR", v % 1 ? { minimumFractionDigits: 2 } : {});
+  const real = v => "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
   const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const capa = l => `capas/${l.id}.webp`;
   /* As fotos são as mesmas do site (pasta img/, campo "fotos" da galeria).
@@ -16,9 +16,7 @@
   const src = f => { const w = f.replace(/^(\.\.\/)?(img\/.+)\.(jpe?g|png)$/i, "$1$2.webp"); return `src="${esc(w)}"` + (w !== f ? ` data-orig="${esc(f)}"` : ""); };
   document.addEventListener("error", e => { const i = e.target; if (i.tagName === "IMG" && i.dataset.orig) { i.src = i.dataset.orig; delete i.dataset.orig; } }, true);
   const ehVideo = s => /\.(mp4|webm)$/.test(s);
-  const ESTRELA = "M43.7 13.3Q48.2 5.7 53 13.7L58.3 22.7Q63.1 30.7 72 32.4L82 34.5Q91 36.2 85.9 43.5L80.2 51.7Q75.1 59 76.4 68.2L77.8 78.6Q79.1 87.8 70 83.5L59.7 78.6Q50.5 74.2 42.6 78.2L33.6 82.6Q25.6 86.5 26.6 76.7L27.7 65.7Q28.6 55.9 21 48.8L12.4 40.8Q4.7 33.7 14.1 32.4L24.7 30.9Q34.1 29.5 38.6 21.9Z";
-  const ESTRELA_GORDA = "M41.8 9.5Q48.3 1.8 55.6 9.1L61.3 14.7Q68.6 21.9 78.7 26.4L86.5 29.8Q96.5 34.2 90.4 43.3L85.7 50.5Q79.5 59.6 78.9 69.8L78.5 77.7Q77.9 87.8 68.3 85.4L60.8 83.5Q51.3 81.1 40.1 83.7L31.3 85.8Q20.1 88.4 20.2 78.4L20.3 70.6Q20.5 60.5 14.4 50.5L9.7 42.6Q3.6 32.6 13.1 29.2L20.6 26.6Q30.1 23.2 36.7 15.5Z";
-  $("estrela-preco").setAttribute("d", ESTRELA_GORDA);
+  const BRILHO = "M50 2C54 34 66 46 98 50C66 54 54 66 50 98C46 66 34 54 2 50C34 46 46 34 50 2Z";
 
   /* ---------- o que fica guardado neste aparelho ---------- */
   let mem = { gostos: [], coments: {}, carrinho: [] };
@@ -55,54 +53,49 @@
   addEventListener("keydown", e => { if (e.key === "Escape" && pilha.length) fechar(); });
   document.addEventListener("click", e => { if (e.target.closest("[data-fechar]")) fechar(); });
 
-  /* ---------- órbita ---------- */
+  /* ---------- órbita: cada gênero é um planeta ---------- */
   const g = (...n) => l => n.includes(l.genero);
-  const ABAS = [
-    ["Destaques", ["box-cronicas-de-gelo-e-fogo-pocket", "o-morro-dos-ventos-uivantes", "sherlock-holmes-vol-2", "a-historia-do-universo", "a-volta-ao-mundo-em-80-dias", "o-guardiao-do-tempo", "fahrenheit-451", "o-curioso-caso-de-benjamin-button"].map(i => porId.get(i))],
-    ["Clássicos", LIVROS.filter(g("Clássicos da Literatura"))],
-    ["Romance", LIVROS.filter(g("Romance & Literatura"))],
-    ["Autoajuda e negócios", LIVROS.filter(g("Autoajuda & Desenvolvimento Pessoal", "Finanças & Negócios"))],
-    ["Ciência e filosofia", LIVROS.filter(g("Ciência & Curiosidades", "Filosofia"))]
+  const MUNDOS = [
+    { id: "novidades", nome: "Novidades", cor: "#b892ff", livros: LIVROS.slice(0, 8) },
+    { id: "classicos", nome: "Clássicos", cor: "#ffc27a", livros: LIVROS.filter(g("Clássicos da Literatura")) },
+    { id: "romance", nome: "Romance", titulo: "Romance e literatura", cor: "#ff8fb4", livros: LIVROS.filter(g("Romance & Literatura")) },
+    { id: "autoajuda", nome: "Autoajuda", titulo: "Autoajuda e negócios", cor: "#7fe3e0", livros: LIVROS.filter(g("Autoajuda & Desenvolvimento Pessoal", "Finanças & Negócios")) },
+    { id: "ciencia", nome: "Ciência", titulo: "Ciência e filosofia", cor: "#a9cdff", livros: LIVROS.filter(g("Ciência & Curiosidades", "Filosofia")) }
   ];
+  MUNDOS.forEach(m => { m.mapa = `arte/universo/${m.id}-mapa.webp`; m.icone = `arte/universo/${m.id}.webp`; });
   let atual = null, deVerso = false;
   function mostrarFicha(l) {
     if (!l || l === atual) return;
-    atual = l; deVerso = false; $("virar").textContent = "Virar e ler o verso";
+    atual = l; deVerso = false; $("virar").textContent = "Ver o verso"; $("virar").hidden = !l.verso;
     $("o-titulo").textContent = l.titulo; $("o-autor").textContent = l.autor; $("o-preco").textContent = real(l.preco);
-    const p = document.querySelector(".preco"); p.classList.remove("troca"); void p.offsetWidth; p.classList.add("troca");
   }
-  function trocarAba(i) {
-    [...$("abas").children].forEach((b, j) => b.setAttribute("aria-pressed", i === j));
-    orbita.definir(ABAS[i][1], 0);
+  function irMundo(i) {
+    [...$("mundos").children].forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+    orbita.definir(MUNDOS[i].livros, 0, MUNDOS[i]);
   }
-  ABAS.forEach(([nome], i) => {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = nome; b.setAttribute("aria-pressed", i === 0);
-    b.onclick = () => { trocarAba(i); b.scrollIntoView({ inline: "center", block: "nearest", behavior: calmo ? "auto" : "smooth" }); };
-    $("abas").appendChild(b);
-  });
+  $("mundos").innerHTML = MUNDOS.map((m, i) => `<button type="button" aria-pressed="${i === 0}" style="--c:${m.cor}"><span><img src="${m.icone}" alt="" width="72" height="72"></span>${m.nome}</button>`).join("");
+  $("mundos").onclick = e => { const b = e.target.closest("button"); if (b && orbita) irMundo([...$("mundos").children].indexOf(b)); };
 
   /* Aparelho sem 3D: mostra a capa parada, com os mesmos botões. */
   function orbitaSimples() {
     const im = $("sem3d"); let ls = [], i = 0;
     $("tela").hidden = true; im.hidden = false; $("dica").hidden = true; $("virar").hidden = true;
     const ver = () => { im.src = capa(ls[i]); im.alt = "Capa de " + ls[i].titulo; mostrarFicha(ls[i]); };
-    return { definir(l, k) { ls = l; i = k || 0; ver(); }, ir(d) { i = (i + d + ls.length) % ls.length; ver(); }, virar() {}, pausar() {}, refazer() {} };
+    return { definir(l, k) { ls = l; i = k || 0; ver(); }, ir(d) { i = (i + d + ls.length) % ls.length; ver(); }, virar() {}, pausar() {} };
   }
-  let fantasma = null;
   function ligarOrbita() {
     try {
       orbita = new window.BV3D.Orbita($("tela"), {
-        capa, estrela: ESTRELA, rolagem: () => scrollY,
-        fantasma: () => fantasma,
+        capa, rolagem: () => scrollY,
         aoMudar: mostrarFicha, aoAbrir: abrirLivro, aoArrastar: () => $("dica").classList.add("foi")
       });
     } catch (e) { orbita = orbitaSimples(); }
-    trocarAba(0); arrumar();
+    irMundo(0); arrumar();
   }
   $("antes").onclick = () => orbita && orbita.ir(-1);
   $("depois").onclick = () => orbita && orbita.ir(1);
   $("abrir").onclick = () => atual && abrirLivro(atual);
-  $("virar").onclick = () => { if (!orbita) return; deVerso = !deVerso; orbita.virar(); $("virar").textContent = deVerso ? "Voltar para a capa" : "Virar e ler o verso"; $("dica").classList.add("foi"); };
+  $("virar").onclick = () => { if (!orbita) return; deVerso = !deVerso; orbita.virar(); $("virar").textContent = deVerso ? "Ver a capa" : "Ver o verso"; $("dica").classList.add("foi"); };
   $("palco").addEventListener("keydown", e => {
     if (e.target !== $("palco") || !orbita) return;
     if (e.key === "ArrowRight") { orbita.ir(1); e.preventDefault(); }
@@ -114,7 +107,8 @@
   let noMenu = null;
   function abrirLivro(l) {
     noMenu = l;
-    const fs = fotos(l).concat(l.caixa ? [] : [capa(l)]);
+    const fs = fotos(l);               // só as fotos do exemplar que a loja tem
+    $("l-minis").hidden = fs.length < 2; $("l-cont").hidden = fs.length < 2;
     $("l-fotos").innerHTML = fs.map((f, i) => `<img ${src(f)} alt="${esc(l.titulo)}, foto ${i + 1}"${i ? ' loading="lazy"' : ""} draggable="false">`).join("");
     $("l-minis").innerHTML = fs.map((f, i) => `<button type="button" aria-label="Ver foto ${i + 1}"><img ${src(f)} alt="" loading="lazy"></button>`).join("");
     $("l-titulo").textContent = l.titulo; $("l-autor").textContent = l.autor; $("l-sinopse").textContent = l.sinopse;
@@ -137,12 +131,12 @@
   });
 
   /* ---------- carrinho (de mentira) ---------- */
-  function botaoCarrinho() { if (noMenu) $("l-por").textContent = mem.carrinho.includes(noMenu.id) ? "Ver o carrinho" : "Pôr no carrinho"; }
+  function botaoCarrinho() { if (noMenu) $("l-por").textContent = mem.carrinho.includes(noMenu.id) ? "Ver o carrinho" : "Adicionar ao carrinho"; }
   function desenharCarrinho() {
     mem.carrinho = mem.carrinho.filter(i => porId.has(i));
     const ls = mem.carrinho.map(i => porId.get(i));
     $("conta").textContent = ls.length; $("conta").hidden = !ls.length;
-    $("lista-carrinho").innerHTML = ls.length ? ls.map(l => `<div class="item"><img src="${esc(capa(l))}" alt=""><div><b>${esc(l.titulo)}</b><span>${real(l.preco)}</span></div><button type="button" data-tirar="${esc(l.id)}" aria-label="Tirar ${esc(l.titulo)}">Tirar</button></div>`).join("") : '<p class="vazio">Ainda não tem nada aqui. Escolha um livro na estante e toque em “Pôr no carrinho”.</p>';
+    $("lista-carrinho").innerHTML = ls.length ? ls.map(l => `<div class="item"><img src="${esc(capa(l))}" alt=""><div><b>${esc(l.titulo)}</b><span>${real(l.preco)}</span></div><button type="button" data-tirar="${esc(l.id)}" aria-label="Tirar ${esc(l.titulo)}">Tirar</button></div>`).join("") : '<p class="vazio">Ainda não tem nada aqui. Escolha um livro na estante e toque em “Adicionar ao carrinho”.</p>';
     $("total").textContent = real(ls.reduce((s, l) => s + l.preco, 0)); $("finalizar").disabled = !ls.length;
     $("finalizar").parentElement.hidden = !ls.length; botaoCarrinho(); guardar();
   }
@@ -159,8 +153,8 @@
      são caixas vazias. Assim dá para rolar sem fim sem pesar. */
   const feed = $("feed"), posts = [];
   let vivo = -1, olho = null;
-  const CORACAO = '<svg viewBox="0 0 24 24"><path d="M12.2 20.2C7.3 16.6 3.6 13.3 3.7 9.1c.1-2.9 2.1-4.7 4.4-4.7 1.8 0 3.2 1 4 2.8.9-1.9 2.4-2.9 4.2-2.8 2.4.1 4.1 2 4.1 4.7-.1 4.2-3.7 7.7-8.2 11.1Z"/></svg>';
-  const BALAO = '<svg viewBox="0 0 24 24"><path d="M12.2 4.3c5-.1 8.4 2.9 8.4 7 0 4.2-3.6 7.1-8.5 7-1.1 0-2.1-.1-3-.4L4.8 20l1.2-3.7c-1.6-1.3-2.5-3-2.5-5 0-4 3.7-6.9 8.7-7Z"/></svg>';
+  const CORACAO = '<svg viewBox="0 0 24 24"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.9c0 6.1-8.5 11.2-8.5 11.2Z"/></svg>';
+  const BALAO = '<svg viewBox="0 0 24 24"><path d="M12 4c5 0 8.8 3.2 8.8 7.3s-3.8 7.3-8.8 7.3c-1 0-2-.1-2.900-.4L4.500 20.500l1.200-3.900a6.800 6.800 0 0 1-2.500-5.300C3.200 7.200 7 4 12 4Z"/></svg>';
   function sortear(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
   function maisPosts(primeiro) {
     let lote = sortear(LIVROS);
@@ -171,7 +165,6 @@
   function encher(p) {
     if (p.cheio) return; p.cheio = true;
     const l = p.l, qs = fotos(l).map(f => ehVideo(f) ? `<div class="quadro"><video src="${esc(f)}" muted loop playsinline preload="metadata"></video></div>` : `<div class="quadro"><img class="foto" ${src(f)} alt="Foto de ${esc(l.titulo)}" draggable="false"></div>`);
-    if (!l.caixa) qs.push(`<div class="quadro capa" style="--c:${l.cor}"><img src="${esc(capa(l))}" alt="Capa de ${esc(l.titulo)}" draggable="false"></div>`);
     qs.push(`<div class="quadro texto"><p>${esc(l.sinopse)}</p></div>`);
     p.n = qs.length; p.q = -1;
     p.el.innerHTML = `<div class="tempo">${"<i></i>".repeat(p.n)}</div><div class="fotos">${qs.join("")}</div>
@@ -225,7 +218,7 @@
     if (e.timeStamp - ult.t < 330 && ult.i === p) {            // dois toques: curtir
       gostar(p, true); ult.t = 0;
       const r = el.getBoundingClientRect(), s = document.createElement("div");
-      s.innerHTML = `<svg class="salto" viewBox="0 0 100 100" style="left:${e.clientX - r.left}px;top:${e.clientY - r.top}px"><path d="${ESTRELA_GORDA}"/></svg>`;
+      s.innerHTML = `<svg class="salto" viewBox="0 0 100 100" style="left:${e.clientX - r.left}px;top:${e.clientY - r.top}px"><path d="${BRILHO}"/></svg>`;
       const v = s.firstChild; el.appendChild(v); setTimeout(() => v.remove(), 900);
     } else ult = { t: e.timeStamp, i: p };
   });
@@ -255,16 +248,14 @@
 
   /* ---------- estante ---------- */
   const semAcento = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const ORDEM = ["Clássicos da Literatura", "Romance & Literatura", "Autoajuda & Desenvolvimento Pessoal", "Finanças & Negócios", "Ciência & Curiosidades", "Filosofia"];
-  const NOMES = { "Clássicos da Literatura": "Clássicos", "Romance & Literatura": "Romance e literatura", "Autoajuda & Desenvolvimento Pessoal": "Autoajuda", "Finanças & Negócios": "Dinheiro e negócios", "Ciência & Curiosidades": "Ciência", "Filosofia": "Filosofia" };
   function cartao(l) {
     const h = l.caixa ? 150 : 190, w = Math.round(h * l.r), e = Math.round(h * l.e);
-    return `<button class="lv" type="button" data-id="${esc(l.id)}" style="--w:${w}px;--e:${e}px;--c:${l.cor}"><span class="lv3"${l.caixa ? ' style="height:150px;margin-top:40px"' : ""}><i class="lomb"></i>${l.caixa ? "" : '<i class="pag"></i>'}<img src="${esc(capa(l))}" alt="" loading="lazy" draggable="false"></span><b>${esc(l.titulo)}</b><em>${real(l.preco)}</em></button>`;
+    return `<article class="lv" style="--w:${w}px;--h:${h}px;--e:${e}px;--c:${l.cor}"><button class="lv-ver" type="button" data-id="${esc(l.id)}"><span class="lv3"><i class="lomb"></i>${l.caixa ? "" : '<i class="pag"></i>'}<img src="${esc(capa(l))}" alt="" loading="lazy" draggable="false"></span><b>${esc(l.titulo)}</b><i class="aut">${esc(l.autor)}</i></button><div class="lv-pe"><em>${real(l.preco)}</em><button class="mais" type="button" data-mais="${esc(l.id)}" aria-label="Adicionar ${esc(l.titulo)} ao carrinho"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></article>`;
   }
   function desenharEstante(q) {
     q = semAcento(q || "").trim();
     const ls = LIVROS.filter(l => !q || semAcento([l.titulo, l.autor, l.genero].join(" ")).includes(q));
-    $("fileiras").innerHTML = ORDEM.map(o => { const d = ls.filter(l => l.genero === o); return d.length ? `<section class="fileira"><h3>${NOMES[o]} <small>${d.length} ${d.length > 1 ? "livros" : "livro"}</small></h3><div class="prat"><div class="trilho">${d.map(cartao).join("")}</div></div></section>` : ""; }).join("");
+    $("fileiras").innerHTML = MUNDOS.slice(1).map(m => { const d = ls.filter(l => m.livros.includes(l)); return d.length ? `<section class="fileira"><h3><img src="${m.icone}" alt="" width="40" height="40">${m.titulo || m.nome}</h3><div class="trilho">${d.map(cartao).join("")}</div></section>` : ""; }).join("");
     $("nada").hidden = ls.length > 0;
     document.querySelectorAll(".trilho").forEach(t => { let r = 0; const f = () => { r = 0; inclinar(t); }; t.addEventListener("scroll", () => { if (!r) r = requestAnimationFrame(f); }, { passive: true }); inclinar(t); });
   }
@@ -275,27 +266,17 @@
     const m = [...t.children].map(c => (c.offsetLeft - t.scrollLeft + c.offsetWidth / 2) / W - 0.5);
     [...t.children].forEach((c, i) => { if (m[i] > -0.9 && m[i] < 0.9) c.style.setProperty("--g", Math.max(-30, Math.min(50, 14 - m[i] * 62)).toFixed(1)); });
   }
-  $("fileiras").onclick = e => { const b = e.target.closest(".lv"); if (b) abrirLivro(porId.get(b.dataset.id)); };
+  $("fileiras").onclick = e => { const m = e.target.closest("[data-mais]");
+    if (m) { const id = m.dataset.mais; if (mem.carrinho.includes(id)) return abrir("c-carrinho"); mem.carrinho.push(id); desenharCarrinho(); return aviso("Está no seu carrinho"); }
+    const b = e.target.closest(".lv-ver"); if (b) abrirLivro(porId.get(b.dataset.id)); };
   let tb; $("busca").addEventListener("input", e => { clearTimeout(tb); tb = setTimeout(() => desenharEstante(e.target.value), 130); });
   $("ir-busca").onclick = () => { $("estante").scrollIntoView({ behavior: "auto" }); $("busca").focus({ preventScroll: true }); };
   addEventListener("resize", () => document.querySelectorAll(".trilho").forEach(inclinar));
 
   /* ---------- céu e topo ---------- */
-  const [c1, c2] = document.querySelectorAll(".ceu i"), topo = document.querySelector(".topo"); let rr = 0;
-  addEventListener("scroll", () => { if (!rr) rr = requestAnimationFrame(() => { rr = 0; const y = scrollY; topo.classList.toggle("rolou", y > 8); if (!calmo) { c1.style.transform = `translate3d(0,${-(y * 0.05 % 330)}px,0)`; c2.style.transform = `translate3d(0,${-(y * 0.13 % 320)}px,0)`; } }); }, { passive: true });
+  const neb = document.querySelector(".neb"), [c1, c2] = document.querySelectorAll(".ceu .est"), topo = document.querySelector(".topo"); let rr = 0;
+  addEventListener("scroll", () => { if (!rr) rr = requestAnimationFrame(() => { rr = 0; const y = scrollY; topo.classList.toggle("rolou", y > 8); if (!calmo) { neb.style.transform = `translate3d(0,${-Math.min(y * 0.035, innerHeight * 0.14)}px,0)`; c1.style.transform = `translate3d(0,${-(y * 0.07 % 440)}px,0)`; c2.style.transform = `translate3d(0,${-(y * 0.16 % 320)}px,0)`; } }); }, { passive: true });
 
-  /* ---------- comparar letras ---------- */
-  document.querySelector(".letras").onclick = e => {
-    const b = e.target.closest("button"); if (!b) return;
-    document.documentElement.classList.toggle("letra-hoje", b.dataset.letra === "hoje");
-    document.querySelectorAll(".letras button").forEach(x => x.setAttribute("aria-pressed", x === b));
-    (document.fonts ? Promise.all([document.fonts.load("600 20px Inter"), document.fonts.load("700 20px 'Playfair Display'")]) : Promise.resolve()).catch(() => {}).then(() => orbita && orbita.refazer());
-    scrollTo({ top: 0, behavior: calmo ? "auto" : "smooth" });
-  };
-
-  desenharEstante(""); desenharCarrinho(); mostrarFicha(ABAS[0][1][0]);
-  // as letras entram no verso e na lombada do 3D: espera por elas, mas não muito
-  const letras = document.fonts ? Promise.all(["600 40px Literata", "400 40px Literata", "italic 400 40px Literata"].map(f => document.fonts.load(f))) : Promise.resolve();
-  const desenho = window.BV3D.carregarFoto("arte/fantasma.webp").then(i => { fantasma = i; });
-  Promise.race([Promise.all([letras, desenho]).catch(() => {}), new Promise(r => setTimeout(r, 1800))]).then(ligarOrbita);
+  desenharEstante(""); desenharCarrinho(); mostrarFicha(MUNDOS[0].livros[0]);
+  ligarOrbita();
 })();

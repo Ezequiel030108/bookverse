@@ -98,13 +98,43 @@ void main(){
 varying vec4 vT;varying float vA;
 void main(){float z=aP.z;vec2 p=fract(aP.xy+uDes*(.12+z*.88))*2.3-1.15;
  gl_Position=vec4(p,0.,1.);gl_PointSize=aT.x*uDpr*(.55+z*.75);vT=aT;
- float borda=smoothstep(-1.02,-.55,p.y);
+ float borda=smoothstep(-1.02,-.55,p.y)*smoothstep(1.02,.7,p.y);
  vA=(.45+.55*z)*(.72+.28*sin(uT*1.3+aT.w))*borda;}`;
   const FE = `precision mediump float;uniform sampler2D uS;varying vec4 vT;varying float vA;
 void main(){vec2 p=gl_PointCoord-.5;
  if(vT.y<.5){float a=smoothstep(.5,.12,length(p))*vA;gl_FragColor=vec4(vec3(.95,.93,1.)*a,a);}
  else{float c=cos(vT.z),s=sin(vT.z);p=mat2(c,-s,s,c)*p*1.38+.5;
   if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)discard;gl_FragColor=texture2D(uS,p)*vA;}}`;
+
+  /* Planeta: uma esfera calculada ponto a ponto, com o mapa de superfície girando.
+     Anéis: um disco no mesmo plano em que os livros andam. */
+  const VQ = `attribute vec2 aQ;uniform mat4 uVP;uniform vec3 uC,uU,uV;varying vec2 vQ;varying vec3 vW;
+void main(){vQ=aQ;vW=uC+uU*aQ.x+uV*aQ.y;gl_Position=uVP*vec4(vW,1.);}`;
+  const PREC = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+`;
+  const FPL = PREC + `varying vec3 vW;uniform vec3 uC,uAr;uniform float uR,uGiro,uPx,uAlfa;uniform sampler2D uS;
+void main(){
+ vec3 o=vec3(0.,0.,${DIST.toFixed(1)}),d=normalize(vW-o),L=normalize(vec3(-.62,.5,.6));
+ float b=dot(uC-o,d);vec3 m=o+d*b-uC;float h=length(m),dentro=smoothstep(uR+uPx,uR-uPx,h);
+ vec3 n=normalize(m-d*sqrt(max(uR*uR-h*h,0.)));
+ float l=dot(n,L),dia=smoothstep(-.2,.95,l),borda=pow(1.-max(dot(n,-d),0.),2.6);
+ float c=cos(.3),s=sin(.3);vec3 q=vec3(c*n.x-s*n.y,s*n.x+c*n.y,n.z);
+ vec3 t=texture2D(uS,vec2(atan(q.x,q.z)*.1591549+uGiro,.5-asin(clamp(q.y,-1.,1.))*.3183099)).rgb;
+ t=t*(.05+1.08*dia)+uAr*borda*smoothstep(-.35,.6,l)*.85;
+ float fora=(1.-dentro)*exp(-max(h-uR,0.)/uR*9.)*.5*smoothstep(-.75,.8,dot(m/h,L));
+ fora*=smoothstep(1.48,1.2,h/uR);
+ gl_FragColor=vec4(t*dentro+uAr*fora,dentro+fora*.35)*uAlfa;
+}`;
+  const FAN = PREC + `varying vec2 vQ;uniform vec3 uAr;uniform float uLado,uAlfa;
+float f(float r,float c,float l){r=(r-c)/l;return exp(-r*r);}
+void main(){if(vQ.y*uLado<0.)discard;float r=length(vQ);
+ float a=f(r,.765,.010)*.5+f(r,.80,.014)*.85+f(r,.845,.018)*.7+f(r,.89,.010)*.95+f(r,.925,.007)*.5+smoothstep(.75,.79,r)*smoothstep(.93,.90,r)*.16;
+ a*=.62+.38*smoothstep(-.9,.5,-vQ.x);a*=uLado<0.?.45:.8;
+ gl_FragColor=vec4(mix(uAr,vec3(1.,.96,.9),.45)*a,a*.75)*uAlfa;}`;
 
   function programa(gl, v, f) {
     const p = gl.createProgram();
@@ -121,16 +151,16 @@ void main(){vec2 p=gl_PointCoord-.5;
 
   /* ---------- CENA ---------- */
   function criarCena(gl, nEstrelas) {
-    const livro = programa(gl, VL, FL), ceu = programa(gl, VE, FE);
+    const livro = programa(gl, VL, FL), ceu = programa(gl, VE, FE), esfera = programa(gl, VQ, FPL), aneis = programa(gl, VQ, FAN);
     const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
 
-    // Estrelas: a maioria é um pontinho; umas poucas são a estrela desenhada da marca.
+    // Estrelas: a maioria é um pontinho; umas poucas brilham em cruz, como na foto de um telescópio.
     let s = 7;
     const ac = () => (s = (s * 16807) % 2147483647) / 2147483647;
     const e = [];
     for (let i = 0; i < nEstrelas; i++) {
-      const des = i % 19 === 0, z = ac();
-      e.push(ac(), ac(), des ? 0.35 + z * 0.5 : z, des ? 13 + ac() * 11 : 1.6 + ac() * ac() * 3.4, des ? 1 : 0, ac() * 6.28, ac() * 6.28);
+      const des = i % 17 === 0, z = ac();
+      e.push(ac(), ac(), des ? 0.35 + z * 0.5 : z, des ? 16 + ac() * ac() * 34 : 1.6 + ac() * ac() * 3.4, des ? 1 : 0, 0, ac() * 6.28);
     }
     const bufE = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, bufE);
@@ -152,6 +182,35 @@ void main(){vec2 p=gl_PointCoord-.5;
     }
     const vazia = textura(new Uint8Array([0, 0, 0, 0]), 1, 1);
     let texEstrela = vazia;
+    const bufQ = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufQ);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    function mapa(img) {      // mapa do planeta: dá a volta, por isso repete na horizontal
+      const t = textura(img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      return t;
+    }
+    function quad(prog, vp, c, u, v, cor, alfa) {
+      gl.useProgram(prog.p); gl.bindBuffer(gl.ARRAY_BUFFER, bufQ); ligar(prog, [["aQ", 2]], 2);
+      gl.uniformMatrix4fv(prog.u("uVP"), false, vp);
+      gl.uniform3fv(prog.u("uC"), c); gl.uniform3fv(prog.u("uU"), u); gl.uniform3fv(prog.u("uV"), v);
+      gl.uniform3fv(prog.u("uAr"), cor); gl.uniform1f(prog.u("uAlfa"), alfa);
+    }
+    /* Depois dos livros: o que está mais perto que o planeta já marcou a
+       profundidade, então ele só cobre os livros que passam por trás. */
+    function desenharPlaneta(pl, vp, alt) {
+      const { c, r, rx, dy, dz } = pl, E = 1.5 * r, A = 1.02;
+      gl.depthMask(false);
+      const anel = lado => { quad(aneis, vp, c, [rx * A, 0, 0], [0, -dy * A, dz * A], pl.cor, pl.alfa); gl.uniform1f(aneis.u("uLado"), lado); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+      anel(-1);
+      quad(esfera, vp, c, [E, 0, 0], [0, E, 0], pl.cor, pl.alfa);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pl.mapa); gl.uniform1i(esfera.u("uS"), 0);
+      gl.uniform1f(esfera.u("uR"), r); gl.uniform1f(esfera.u("uGiro"), pl.giro); gl.uniform1f(esfera.u("uPx"), 2.2 * MEIA / alt * (DIST - c[2]) / DIST);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      anel(1);
+      gl.depthMask(true);
+    }
 
     function corpo(w, d, caixa) {
       const m = malha(w, d, caixa), b = gl.createBuffer();
@@ -170,7 +229,7 @@ void main(){vec2 p=gl_PointCoord-.5;
     }
 
     /* itens: [{corpo, frente, sobrecapa, cor, x,y,z, yaw,pit,rol, esc, nev, alfa, tf, tj}] */
-    function desenhar(larg, alt, dpr, t, des, itens) {
+    function desenhar(larg, alt, dpr, t, des, itens, planeta) {
       gl.viewport(0, 0, larg, alt);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -204,20 +263,22 @@ void main(){vec2 p=gl_PointCoord-.5;
         gl.uniform1f(livro.u("uBri"), i.bri == null ? 1 : i.bri);
         gl.drawArrays(gl.TRIANGLES, 0, i.corpo.n);
       });
+      if (planeta) desenharPlaneta(planeta, camera(larg / alt), alt);
       gl.activeTexture(gl.TEXTURE0);
     }
     return {
-      textura, corpo, desenhar,
+      mapa, textura, corpo, desenhar,
       estrela(t) { texEstrela = t; },
       soltar(t) { if (t && t !== vazia) gl.deleteTexture(t); }
     };
   }
 
   /* Onde fica cada livro no anel. o = distância até o da frente (0 = na frente). */
+  const Y0 = -0.15, DY = 0.5, DZ = 2.35, ESC = 0.92;
+  const raioX = meiaLarg => Math.min(1.9, Math.max(0.9, meiaLarg * 1.42));
   function lugar(o, n, meiaLarg) {
     const a = o * 2 * Math.PI / n, k = 1 - Math.cos(a);
-    const rx = Math.min(1.9, Math.max(0.86, meiaLarg * 1.42));
-    return { x: Math.sin(a) * rx, y: -0.03 + k * 0.66, z: -k * 2.35, fundo: k / 2 };
+    return { x: Math.sin(a) * raioX(meiaLarg), y: Y0 + k * DY, z: -k * DZ, fundo: k / 2 };
   }
   const corRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 
@@ -230,63 +291,32 @@ void main(){vec2 p=gl_PointCoord-.5;
       .catch(() => abrir(url));
   }
 
-  /* ---------- SOBRECAPA: verso com sinopse + lombada, desenhados na hora ---------- */
-  function desenharSobrecapa(l, fantasma) {
-    const T = 1024, c = document.createElement("canvas");
+  /* ---------- SOBRECAPA ----------
+     Só entra foto de verdade do verso e da lombada. Sem foto, fica a cor lisa
+     da capa: nada de texto inventado, porque o livro não é assim. */
+  function desenharSobrecapa(l, verso, lombada) {
+    const T = 1024, c = document.createElement("canvas"), lv = Math.round(T * VERSO);
     c.width = c.height = T;
-    const g = c.getContext("2d"), lv = T * VERSO, [r, gr, b] = corRGB(l.cor);
-    const claro = r * 0.3 + gr * 0.59 + b * 0.11 > 0.55;
-    const tinta = claro ? "#1c1530" : "#f4eede", estilo = getComputedStyle(document.documentElement);
-    const livroF = (estilo.getPropertyValue("--f-livro") || "serif").trim();
+    const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
     g.fillStyle = l.cor; g.fillRect(0, 0, T, T);
-
-    // verso
-    const nat = T * l.r;                       // largura "de verdade" do verso
-    g.save(); g.scale(lv / nat, 1);
-    g.fillStyle = tinta; g.textBaseline = "alphabetic";
-    const m = nat * 0.11, maxW = nat - m * 2;
-    const quebrar = (txt, f) => {
-      g.font = f; const ls = []; let a = "";
-      txt.split(/\s+/).forEach(p => { const t = a ? a + " " + p : p; if (g.measureText(t).width > maxW && a) { ls.push(a); a = p; } else a = t; });
-      if (a) ls.push(a); return ls;
-    };
-    let y = 128;
-    quebrar(l.titulo, `600 46px ${livroF}`).slice(0, 3).forEach(t => { g.fillText(t, m, y); y += 52; });
-    g.globalAlpha = 0.75; g.font = `italic 400 32px ${livroF}`; g.fillText(l.autor, m, y + 4); g.globalAlpha = 1;
-    y += 76;
-    const ls = quebrar(l.sinopse, `400 33px ${livroF}`), cabe = Math.floor((T - 190 - y) / 45);
-    ls.slice(0, cabe).forEach((t, i) => { g.fillText(i === cabe - 1 && ls.length > cabe ? t.replace(/[\s,.;:]*\S*$/, "") + "…" : t, m, y); y += 45; });
-    if (fantasma) { const h = 118, w = h * fantasma.width / fantasma.height; g.drawImage(fantasma, nat - m - w, T - 62 - h, w, h); }
-    g.restore();
-
-    // lombada: título de cima para baixo
-    const ll = T - lv, esp = T * l.e;
-    g.save(); g.translate(lv, 0); g.scale(ll / esp, 1);
-    g.fillStyle = "rgba(0,0,0,.14)"; g.fillRect(0, 0, esp, T);
-    g.translate(esp / 2, 0); g.rotate(Math.PI / 2);
-    g.fillStyle = tinta; g.textBaseline = "middle";
-    if (l.caixa) {
-      g.fillStyle = "#cdbf95"; g.textAlign = "center"; g.rotate(-Math.PI / 2);
-      g.font = `600 50px ${livroF}`;
-      ["As Crônicas", "de Gelo", "e Fogo"].forEach((t, i) => g.fillText(t, 0, 380 + i * 66));
-      g.font = `400 34px ${livroF}`; g.fillText("George R. R. Martin", 0, 640);
-    } else {
-      let f = Math.min(esp * 0.46, 62);
-      g.font = `600 ${f}px ${livroF}`;
-      const w = g.measureText(l.titulo).width; if (w > 690) { f *= 690 / w; g.font = `600 ${f}px ${livroF}`; }
-      g.fillText(l.titulo, 64, 2);
-      if (fantasma) { const h = Math.min(esp * 0.66, 84), fw = h * fantasma.width / fantasma.height; g.translate(T - 86, 0); g.rotate(-Math.PI / 2); g.drawImage(fantasma, -fw / 2, -h / 2, fw, h); }
-    }
-    g.restore();
+    if (verso) g.drawImage(verso, 0, 0, lv, T);
+    if (lombada) g.drawImage(lombada, lv, 0, T - lv, T);
+    else { const s = g.createLinearGradient(lv, 0, T, 0); s.addColorStop(0, "rgba(0,0,0,.28)"); s.addColorStop(.35, "rgba(255,255,255,.07)"); s.addColorStop(1, "rgba(0,0,0,.2)"); g.fillStyle = s; g.fillRect(lv, 0, T - lv, T); }
     return c;
   }
   function desenharFrente(img) {
     const c = document.createElement("canvas"); c.width = 512; c.height = 1024;
     const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, 512, 1024); return c;
   }
-  function desenharEstrela(caminho) {
-    const c = document.createElement("canvas"); c.width = c.height = 64;
-    const g = c.getContext("2d"); g.scale(0.64, 0.64); g.fillStyle = "#ffd966"; g.fill(new Path2D(caminho)); return c;
+  function desenharEstrela() {
+    const N = 128, c = document.createElement("canvas"); c.width = c.height = N;
+    const g = c.getContext("2d"), d = g.createImageData(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = Math.abs(x + .5 - 64) / 64, v = Math.abs(y + .5 - 64) / 64, r = Math.hypot(u, v), f = Math.max(0, 1 - r);
+      const a = Math.min(1, (Math.exp(-r * r * 420) * 1.6 + Math.exp(-r * 11) * .5 + Math.exp(-u * 75 - v * 4.5) * .9 + Math.exp(-v * 75 - u * 4.5) * .9) * Math.min(1, f * 2.5));
+      d.data.set([255, 246 - 16 * r, 236 + 19 * r, a * 255], (y * N + x) * 4);
+    }
+    g.putImageData(d, 0, 0); return c;
   }
 
   /* ---------- ÓRBITA: gestos e movimento ---------- */
@@ -318,7 +348,7 @@ void main(){vec2 p=gl_PointCoord-.5;
     }
     montar() {
       this.cena = criarCena(this.gl, this.pouca ? 130 : 210);
-      this.cena.estrela(this.cena.textura(desenharEstrela(this.op.estrela)));
+      this.mapas = {}; this.cena.estrela(this.cena.textura(desenharEstrela()));
     }
     medir() {
       const r = this.cv.getBoundingClientRect();
@@ -329,7 +359,14 @@ void main(){vec2 p=gl_PointCoord-.5;
     }
     indice() { const n = this.livros.length; return n ? ((Math.round(this.alvo) % n) + n) % n : 0; }
 
-    definir(livros, inicio) {
+    definir(livros, inicio, planeta) {
+      if (planeta) this.planeta = planeta;
+      const pl = this.planeta;
+      if (pl && !this.mapas[pl.id]) {
+        this.mapas[pl.id] = {}; const ms = this.mapas;
+        carregarFoto(pl.mapa).then(img => { this.fila.unshift({ p: -1, f: () => { if (ms === this.mapas) ms[pl.id].t = this.cena.mapa(img); } }); this.acordar(); }).catch(() => {});
+      }
+      this.planetaT = this.calmo.matches ? 1 : 0;
       this.livros = livros; this.pos = this.alvo = inicio || 0; this.vPos = 0;
       this.yaw = this.repouso = DESCANSO; this.pit = this.vYaw = 0; this.giro = null;
       this.entrada = this.calmo.matches ? 9 : 0;
@@ -343,9 +380,10 @@ void main(){vec2 p=gl_PointCoord-.5;
       c = { corpo: this.cena.corpo(l.r, l.e, l.caixa), cor: corRGB(l.cor), tf: 0, tj: 0 };
       this.cache.set(l.id, c);
       const n = this.livros.length, perto = Math.min(i, n - i), vale = () => this.cache.get(l.id) === c;
-      setTimeout(() => carregarFoto(this.op.capa(l)).then(img => {
+      const talvez = u => u ? carregarFoto(u).catch(() => null) : null;
+      setTimeout(() => Promise.all([carregarFoto(this.op.capa(l)), talvez(l.verso), talvez(l.lombada)]).then(([img, verso, lombada]) => {
         this.fila.push({ p: perto, f: () => { if (vale()) c.frente = this.cena.textura(desenharFrente(img)); } },
-                       { p: perto + 1.5, f: () => { if (vale()) c.sobrecapa = this.cena.textura(desenharSobrecapa(l, this.op.fantasma())); } });
+                       { p: perto + 1.5, f: () => { if (vale()) c.sobrecapa = this.cena.textura(desenharSobrecapa(l, verso, lombada)); } });
         this.fila.sort((a, b) => a.p - b.p); this.acordar();
       }).catch(() => {}), perto * 90);
       // não deixa a memória do celular crescer: guarda no máximo 14 livros
@@ -362,7 +400,8 @@ void main(){vec2 p=gl_PointCoord-.5;
       if (this.calmo.matches) { this.pos = p; this.yaw = this.repouso; }
       this.acordar();
     }
-    virar() { this.tocou(); this.repouso += Math.PI; this.solto = true; this.acordar(); }
+    temVerso() { const l = this.livros[this.indice()]; return !!(l && l.verso); }
+    virar() { if (!this.temVerso()) return; this.tocou(); this.repouso += Math.PI; this.solto = true; this.acordar(); }
     tocou() { this.ultimoToque = this.t; this.proxGiro = this.t + 9; this.giro = null; }
     pausar(motivo, sim) { sim ? this.pausas.add(motivo) : this.pausas.delete(motivo); this.acordar(); }
 
@@ -372,9 +411,9 @@ void main(){vec2 p=gl_PointCoord-.5;
       const z = this.cv; let g = null;
       const noLivro = e => {
         const r = z.getBoundingClientRect(), l = this.livros[this.indice()]; if (!l) return false;
-        const u = (r.height / 2) / MEIA, esc = l.caixa ? 0.74 : 1;
+        const u = (r.height / 2) / MEIA, esc = (l.caixa ? 0.74 : 1) * ESC;
         return Math.abs(e.clientX - r.left - r.width / 2) < (Math.max(l.r, l.e) / 2 + 0.07) * u * esc &&
-               Math.abs(e.clientY - r.top - r.height / 2) < 0.54 * u * esc;
+               Math.abs(e.clientY - r.top - r.height / 2 + Y0 * u) < 0.54 * u * esc;
       };
       z.addEventListener("pointerdown", e => {
         if (e.button || g) return;
@@ -391,7 +430,7 @@ void main(){vec2 p=gl_PointCoord-.5;
         }
         g.ux = e.clientX; g.uy = e.clientY; g.ut = ag; this.tocou();
         if (g.livro) {
-          this.yaw += dx * 0.0115; this.pit = Math.max(-0.7, Math.min(0.7, this.pit + dy * 0.007));
+          this.yaw += dx * 0.0115; if (!this.temVerso()) this.yaw = Math.max(-1.15, Math.min(1.25, this.yaw)); this.pit = Math.max(-0.7, Math.min(0.7, this.pit + dy * 0.007));
           this.vYaw = this.vYaw * 0.5 + (dx * 0.0115 / dt) * 0.5; this.desX -= dx * 0.00012;
         } else {
           const d = -dx / (this.W * 0.42); this.pos += d; this.vPos = this.vPos * 0.5 + (d / dt) * 0.5;
@@ -409,7 +448,7 @@ void main(){vec2 p=gl_PointCoord-.5;
           else this.tocarNoFundo(e);
         } else if (k.andou && k.livro) {
           // para onde o impulso levaria o livro: descansa de frente ou de verso
-          const fim = this.yaw + this.vYaw * 0.28, v = Math.round((fim - DESCANSO) / Math.PI);
+          const fim = this.yaw + this.vYaw * 0.28, v = this.temVerso() ? Math.round((fim - DESCANSO) / Math.PI) : 0;
           this.repouso = DESCANSO + v * Math.PI;
         } else if (k.andou) this.girarPara(Math.round(this.pos + Math.max(-1.2, Math.min(1.2, this.vPos * 0.22))));
         else this.girarPara(Math.round(this.pos));
@@ -429,11 +468,6 @@ void main(){vec2 p=gl_PointCoord-.5;
     }
     volta(o) { const n = this.livros.length; o = ((o % n) + n) % n; return o > n / 2 ? o - n : o; }
 
-    /* redesenha os versos e as lombadas (usado ao comparar as letras) */
-    refazer() {
-      for (const v of this.cache.values()) { this.cena.soltar(v.frente); this.cena.soltar(v.sobrecapa); this.gl.deleteBuffer(v.corpo.b); }
-      this.cache.clear(); this.fila.length = 0; this.definir(this.livros, this.indice());
-    }
     acordar() { if (!this.raf && this.visivel && !this.pausas.size && !document.hidden && !this.perdido) { this.ant = 0; this.raf = requestAnimationFrame(this.quadro); } }
 
     quadro(ag) {
@@ -466,10 +500,16 @@ void main(){vec2 p=gl_PointCoord-.5;
         this.repouso = DESCANSO + Math.round((this.repouso - DESCANSO) / PI2) * PI2;
       }
       // às vezes gira, às vezes não
-      if (!this.calmo.matches && !this.pegou && !this.giro && this.t > this.proxGiro && this.entrada > 3) { this.giro = { t: 0, s: Math.random() < 0.7 ? 1 : -1 }; }
+      if (!this.calmo.matches && !this.pegou && !this.giro && this.temVerso() && this.t > this.proxGiro && this.entrada > 3) { this.giro = { t: 0, s: Math.random() < 0.7 ? 1 : -1 }; }
       if (this.giro) { this.giro.t += dt / 3.1; if (this.giro.t >= 1) { this.giro = null; this.proxGiro = this.t + 8 + Math.random() * 8; } }
       this.desX += (this.pos - p0) * 0.085;
       this.mexendo = Math.abs(this.alvo - this.pos) > 0.002 || Math.abs(this.repouso - this.yaw) > 0.004 || Math.abs(this.vYaw) > 0.01 || Math.abs(this.pit) > 0.004;
+    }
+    oPlaneta(ml, t) {
+      const pl = this.planeta, m = pl && this.mapas[pl.id]; if (!m || !m.t) return null;
+      if (this.planetaT < 1) { this.planetaT = Math.min(1, this.planetaT + 0.03); this.surgindo = true; }
+      const e = 1 - Math.pow(1 - this.planetaT, 3), rx = raioX(ml);
+      return { mapa: m.t, cor: corRGB(pl.cor), c: [0, Y0 + DY, -DZ], r: Math.min(0.92, rx * 0.64) * (0.8 + 0.2 * e), rx, dy: DY, dz: DZ, giro: t * 0.006 + this.pos * 0.05, alfa: e };
     }
     pintar() {
       const n = this.livros.length, t = this.calmo.matches ? 0 : this.t, ml = MEIA * this.W / this.H, lista = [];
@@ -480,19 +520,18 @@ void main(){vec2 p=gl_PointCoord-.5;
         const o = this.volta(it.i - this.pos), p = lugar(o, n, ml), f = Math.max(0, 1 - Math.abs(o) * 1.6);   // f = quanto está na frente
         const e = suave(Math.max(0, Math.min(1, (this.entrada - Math.abs(o) * 0.13) / 0.95)));
         const giro = this.giro ? suave(this.giro.t) * PI2 * this.giro.s : 0;
-        const solto = DESCANSO + Math.sin(t * 0.42 + it.fase) * 0.42 - o * 0.3 + (it.i % 3 === 1 ? t * 0.22 : 0);
-        const perto = it.i % 3 === 1 ? solto - Math.round((solto - DESCANSO) / PI2) * PI2 : solto;
+        const solto = DESCANSO + Math.sin(t * 0.42 + it.fase) * 0.42 - o * 0.3;
         const frente = this.yaw + giro + Math.sin(t * 0.7) * 0.07;
         const b = Math.sin(t * 0.9 + it.fase) * (0.018 + 0.02 * p.fundo);
         lista.push({
           corpo: c.corpo, frente: c.frente, sobrecapa: c.sobrecapa, cor: c.cor, tf: c.tf, tj: c.tj,
           x: p.x + Math.sin(it.i * 2.3) * 0.16 * p.fundo, y: p.y + b + Math.sin(it.i * 4.1 + 1) * 0.2 * p.fundo - (1 - e) * 0.35, z: p.z - (1 - e) * 2.4,
-          yaw: perto * (1 - f) + frente * f, pit: this.pit * f + Math.sin(t * 0.5 + it.fase) * 0.06 * (1 - f) + 0.03,
+          yaw: solto * (1 - f) + frente * f, pit: this.pit * f + Math.sin(t * 0.5 + it.fase) * 0.06 * (1 - f) + 0.03,
           rol: (Math.sin(it.i * 3.3) * 0.1 + Math.sin(t * 0.37 + it.fase) * 0.06) * (1 - f) + Math.sin(t * 0.6) * 0.012,
-          esc: (it.l.caixa ? 0.74 : 1) * (0.9 + 0.1 * f), nev: Math.min(0.72, p.fundo * 0.86), alfa: e, bri: 0.4 + 0.6 * f
+          esc: (it.l.caixa ? 0.74 : 1) * (0.9 + 0.1 * f) * ESC, nev: Math.min(0.72, p.fundo * 0.86), alfa: e, bri: 0.4 + 0.6 * f
         });
       });
-      this.cena.desenhar(this.cv.width, this.cv.height, this.dpr, t, [this.desX, (this.op.rolagem ? this.op.rolagem() : 0) * 0.00045 + t * 0.0025], lista);
+      this.cena.desenhar(this.cv.width, this.cv.height, this.dpr, t, [this.desX, (this.op.rolagem ? this.op.rolagem() : 0) * 0.00045 + t * 0.0025], lista, this.oPlaneta(ml, t));
     }
   }
 
