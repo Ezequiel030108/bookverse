@@ -439,6 +439,19 @@ const LIVROS = [
   /* ===================== ROMANCE & LITERATURA ===================== */
 
   {
+    titulo: "Box As Crônicas de Gelo e Fogo – Edição de Colecionador Pocket (5 livros)",
+    destaque: true,
+    autor: "George R. R. Martin",
+    genero: "Romance & Literatura",
+    preco: "R$ 150,00",
+    estoque: 1,
+    estado: "Box com marcas de uso; livros nunca lidos",
+    sinopse: "O box pocket de colecionador da LeYa com os cinco livros da saga que deu origem a Game of Thrones: A Guerra dos Tronos, A Fúria dos Reis, A Tormenta de Espadas, O Festim dos Corvos e A Dança dos Dragões. Acompanha 5 marcadores das casas Stark, Lannister, Targaryen, Baratheon e Tyrell. Sobre o estado: a caixa tem marcas de uso por fora, com arranhões e marcas brancas nos cantos e nas bordas, que dá para ver nas fotos. Os livros por dentro nunca foram lidos e estão muito bons. Só 1 unidade.",
+    imagem: "img/box-cronicas-de-gelo-e-fogo-pocket.jpg",
+    dataAdicao: "2027-01-01"
+  },
+
+  {
     titulo: "A Hora da Estrela",
     destaque: true,
     autor: "Clarice Lispector",
