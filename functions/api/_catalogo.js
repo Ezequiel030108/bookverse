@@ -222,7 +222,10 @@ async function carregarDisponibilidade() {
 /* Endereço do site para LINKS (feed, prévias). Só confia no domínio da
    requisição se for um domínio da loja — veja _seguranca.js. */
 function baseDoRequest(req) {
-  return baseConfiavel(req);
+  const base = baseConfiavel(req);
+  // Apenas links públicos de catálogo/compartilhamento usam a origem canônica.
+  // Não alterar baseConfiavel: o checkout usa sua URL de webhook preexistente.
+  return /^https?:\/\/www\.bookverse\.com\.br$/i.test(base) ? "https://bookverse.com.br" : base;
 }
 
 /* Um livro do painel, lido direto do Firestore (só ele, sempre fresco).

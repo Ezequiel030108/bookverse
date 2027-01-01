@@ -30,24 +30,26 @@ window.Analytics = (function () {
   const pixelOn = !!PIXEL_ID;            // Meta (Instagram/Facebook) ligado?
   const ligado  = gtagOn || pixelOn;
 
-  // A fila do gtag existe mesmo desligado, para que window.gtag(...) nunca quebre.
-  window.dataLayer = window.dataLayer || [];
-  function gtag() { window.dataLayer.push(arguments); }
-  if (!window.gtag) window.gtag = gtag;
+  // Medição/publicidade opcionais: só inicializar após aceitação explícita.
+  // Uma escolha nova não recupera nem envia eventos anteriores.
+  const CHAVE_CONSENTIMENTO = "bookverse_consentimento_metricas_v1";
+  const ESPERA_SEM_TOQUE_MS = 6000;
+  function lerEscolha() {
+    try {
+      const valor = window.localStorage.getItem(CHAVE_CONSENTIMENTO);
+      return valor === "sim" || valor === "nao" ? valor : null;
+    } catch (e) { return null; }
+  }
+  let escolha = lerEscolha();
+  let revogadoNestaPagina = false;
+  const permitido = () => ligado && escolha === "sim" && !revogadoNestaPagina;
+  let iniciado = false;
 
-  /* Os scripts do Google e do Meta pesam ~600 KB e travavam o celular por
-     quase 1 segundo bem na hora em que a loja aparece. Agora eles só são
-     BAIXADOS depois: no primeiro toque, rolagem ou tecla do cliente — ou,
-     se ele só olhar, alguns segundos depois de a página carregar.
-     NADA SE PERDE: tudo o que acontece antes (a visita, "adicionou ao
-     carrinho"...) fica na fila do gtag/fbq e é enviado quando o script
-     chega. */
-  const ESPERA_SEM_TOQUE_MS = 6000;   // depois do carregamento da página
   function quandoLiberado(fn) {
     let feito = false;
     const eventos = ["pointerdown", "touchstart", "keydown", "scroll"];
     const ir = () => {
-      if (feito) return;
+      if (feito || !permitido()) return;
       feito = true;
       eventos.forEach(ev => window.removeEventListener(ev, ir, true));
       fn();
@@ -58,6 +60,7 @@ window.Analytics = (function () {
     else window.addEventListener("load", relogio, { once: true });
   }
   function carregarScript(src, antesDe) {
+    if (!permitido()) return;
     const s = document.createElement("script");
     s.async = true;
     s.src = src;
@@ -65,34 +68,124 @@ window.Analytics = (function () {
     else document.head.appendChild(s);
   }
 
-  if (gtagOn) {
-    // Carrega o gtag.js UMA vez (usa o primeiro ID disponível para a tag base).
-    const idBase = GA_ID || ADS_ID;
-    quandoLiberado(() => carregarScript("https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(idBase)));
-
-    window.gtag("js", new Date());
-    if (GA_ID)  window.gtag("config", GA_ID);   // GA4 (métricas + page_view automático)
-    if (ADS_ID) window.gtag("config", ADS_ID);  // Google Ads (remarketing / conversões)
+  function iniciarMetricas() {
+    if (iniciado || !permitido()) return;
+    iniciado = true;
+    if (gtagOn) {
+      window.dataLayer = window.dataLayer || [];
+      if (!window.gtag) window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag("js", new Date());
+      if (GA_ID) window.gtag("config", GA_ID);
+      if (ADS_ID) window.gtag("config", ADS_ID);
+      const idBase = GA_ID || ADS_ID;
+      quandoLiberado(() => carregarScript("https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(idBase)));
+    }
+    if (pixelOn) {
+      (function (f, b, e, v, n) {
+        if (f.fbq) return;
+        n = f.fbq = function () {
+          n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+        };
+        if (!f._fbq) f._fbq = n;
+        n.push = n; n.loaded = true; n.version = "2.0"; n.queue = [];
+        quandoLiberado(() => carregarScript(v, b.getElementsByTagName(e)[0]));
+      })(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
+      window.fbq("init", PIXEL_ID);
+      window.fbq("track", "PageView");
+    }
   }
 
-  // Carrega o Meta Pixel (fbq) UMA vez e conta a visita da página.
-  if (pixelOn) {
-    (function (f, b, e, v, n, t, s) {
-      if (f.fbq) return; n = f.fbq = function () {
-        n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-      };
-      if (!f._fbq) f._fbq = n; n.push = n; n.loaded = true; n.version = "2.0";
-      n.queue = [];
-      // O fbevents.js vem depois (veja quandoLiberado): a fila guarda tudo.
-      quandoLiberado(() => carregarScript(v, b.getElementsByTagName(e)[0]));
-    })(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
-    window.fbq("init", PIXEL_ID);
-    window.fbq("track", "PageView");
+  function desativarMetricas() {
+    if (!iniciado || revogadoNestaPagina) return;
+    revogadoNestaPagina = true;
+    // Desativa as tags instaladas sem recarregar e perder dados do checkout.
+    // Eventos novos não são incluídos na fila. Se o visitante aceitar de novo,
+    // a medição só recomeça na próxima página.
+    if (GA_ID) window["ga-disable-" + GA_ID] = true;
+    if (ADS_ID) window["ga-disable-" + ADS_ID] = true;
+    try { if (window.gtag) window.gtag("consent", "update", {
+      analytics_storage: "denied", ad_storage: "denied",
+      ad_user_data: "denied", ad_personalization: "denied"
+    }); } catch (e) {}
+    try { if (window.fbq) window.fbq("consent", "revoke"); } catch (e) {}
   }
+
+  function registrarEscolha(valor) {
+    escolha = valor;
+    try { window.localStorage.setItem(CHAVE_CONSENTIMENTO, escolha); } catch (e) {}
+    if (escolha !== "sim") desativarMetricas();
+    else if (permitido()) iniciarMetricas();
+  }
+
+  function montarPreferencias() {
+    if (!ligado || !document.body) return;
+    const estilos = document.createElement("style");
+    estilos.textContent = `
+      #bv-consentimento { position:fixed; left:12px; right:12px; bottom:12px;
+        max-width:550px; margin:auto; z-index:10000; padding:16px;
+        background:#fff; color:#171329; border:1px solid #d8d4e5;
+        border-radius:12px; box-shadow:0 4px 25px #0003;
+        max-height:80vh; overflow:auto; font:inherit; font-size:14px; }
+      #bv-consentimento[hidden] { display:none; }
+      #bv-consentimento p { margin:6px 0 12px; line-height:1.45; }
+      #bv-consentimento a { color:#36256c; text-decoration:underline; }
+      #bv-consentimento .bv-consent-acoes { display:flex; flex-wrap:wrap; gap:8px; }
+      #bv-consentimento button { flex:1; min-height:44px; min-width:120px;
+        color:#171329; background:#f8f6fc; border:1px solid #504478;
+        border-radius:8px; cursor:pointer; padding:8px 12px; font:inherit; font-weight:600; }
+      #bv-consentimento button:focus-visible, #bv-consent-preferencias:focus-visible { outline:3px solid #745cc9; outline-offset:3px; }
+      #bv-consent-preferencias { background:none; color:inherit; font:inherit;
+        border:0; text-decoration:underline; cursor:pointer; padding:4px 8px; }
+    `;
+    document.head.appendChild(estilos);
+
+    const painel = document.createElement("section");
+    painel.id = "bv-consentimento";
+    painel.setAttribute("aria-labelledby", "bv-consent-titulo");
+    painel.hidden = escolha !== null;
+    painel.innerHTML = '<strong id="bv-consent-titulo">Preferências de privacidade</strong>' +
+      '<p>O site usa recursos essenciais para funcionar. Com sua autorização, usamos também Google Analytics, Google Ads e Meta para medir a loja e a publicidade. Você pode recusar sem perder o acesso à loja. Ao aceitar novamente após recusar, a medição poderá recomeçar na próxima página. <a href="/privacidade.html">Saiba mais</a>.</p>' +
+      '<div class="bv-consent-acoes"><button type="button" data-escolha="nao">Recusar opcionais</button>' +
+      '<button type="button" data-escolha="sim">Aceitar opcionais</button></div>';
+    document.body.appendChild(painel);
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.id = "bv-consent-preferencias";
+    botao.textContent = "Preferências de privacidade";
+    botao.setAttribute("aria-controls", painel.id);
+    botao.setAttribute("aria-expanded", String(!painel.hidden));
+    const rodape = document.querySelector(".rodape-links") || document.querySelector("footer") || document.body;
+    rodape.appendChild(botao);
+    botao.addEventListener("click", () => {
+      painel.hidden = !painel.hidden;
+      botao.setAttribute("aria-expanded", String(!painel.hidden));
+      if (!painel.hidden) painel.querySelector("button").focus();
+    });
+    painel.querySelectorAll("button[data-escolha]").forEach(b => {
+      b.addEventListener("click", () => {
+        const devolverFoco = document.activeElement === b;
+        painel.hidden = true;
+        botao.setAttribute("aria-expanded", "false");
+        if (devolverFoco) botao.focus({ preventScroll: true });
+        registrarEscolha(b.dataset.escolha);
+      });
+    });
+  }
+  if (permitido()) iniciarMetricas();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", montarPreferencias, { once: true });
+  } else montarPreferencias();
+
+  window.addEventListener("storage", e => {
+    if (e.key !== CHAVE_CONSENTIMENTO || e.newValue === escolha) return;
+    escolha = lerEscolha();
+    if (escolha !== "sim") desativarMetricas();
+    else if (permitido()) iniciarMetricas();
+  });
 
   // Dispara um evento no Meta Pixel (só se o pixel estiver ligado).
   function metaEvento(nome, params) {
-    if (!pixelOn) return;
+    if (!pixelOn || !permitido()) return;
     try { window.fbq("track", nome, params || {}); } catch (e) {}
   }
   // Campos de conteúdo (produto) que o Meta usa p/ catálogo e remarketing.
@@ -193,13 +286,13 @@ window.Analytics = (function () {
   }
 
   function evento(nome, params) {
-    if (!gtagOn) return;
+    if (!gtagOn || !permitido()) return;
     try { window.gtag("event", nome, params || {}); } catch (e) {}
   }
 
   /* ---------- API pública ---------- */
   const API = {
-    ligado: ligado,
+    get ligado() { return permitido(); },
 
     // Evento genérico (use se quiser medir algo específico).
     evento: evento,
@@ -257,7 +350,7 @@ window.Analytics = (function () {
       const itens = itensDeLinhas(pedido.itens);
 
       // Conversões otimizadas: informa os dados do cliente ANTES da conversão.
-      if (ligado) {
+      if (ADS_ID && permitido()) {
         const ud = dadosDoCliente(cliente);
         if (ud) { try { window.gtag("set", "user_data", ud); } catch (e) {} }
       }

@@ -1703,7 +1703,8 @@
   });
 
   /* ---------- Adicionar livro (formulário) ---------- */
-  let fotoBase64 = "";   // capa comprimida em base64 (data URL)
+  let fotoBase64 = "";   // capa mestre, sem ampliar foto pequena
+  let fotoIa = "", fotoNova = false, fotoPendente = false, fotoInvalida = false, fotoGeracao = 0;
 
   // Comprime a imagem escolhida no próprio navegador (JPEG) para caber bem
   // no Firestore e carregar rápido na loja.
@@ -1737,6 +1738,12 @@
   const fotoPreview = document.getElementById("livro-foto-preview");
   const fotoIaDica = document.getElementById("foto-ia-dica");
   const btnIdentificar = document.getElementById("btn-identificar-capa");
+  const fotoDimDica = document.getElementById("foto-dimensoes-dica");
+  const btnSomenteFoto = document.getElementById("btn-salvar-so-foto");
+  function dicaDim(texto) { if (fotoDimDica) fotoDimDica.textContent = texto || ""; }
+  function estadoFoto() { if (btnSomenteFoto) { btnSomenteFoto.hidden = !editandoId; btnSomenteFoto.disabled = !fotoNova || fotoPendente || fotoInvalida; } }
+  function lerCapa(src) { return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = src; }); }
+  function arquivoUrl(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); }); }
 
   function mostrarFotoDica(texto, tipo) {
     if (!fotoIaDica) return;
@@ -1750,9 +1757,11 @@
   // forcar=true sobrescreve os campos; senão, só preenche os que estiverem
   // vazios (não apaga o que o admin já digitou nem clobbera uma edição).
   async function identificarPelaCapa(forcar) {
+    if (fotoPendente || fotoInvalida) { mostrarFotoDica("Escolha uma foto válida e aguarde o processamento.", "erro"); return; }
     if (!fotoBase64) { mostrarFotoDica("Escolha a foto da capa primeiro.", "erro"); return; }
     const campoTitulo = document.getElementById("livro-titulo");
     const campoAutor = document.getElementById("livro-autor");
+    const geracao = fotoGeracao;
     const tinhaTitulo = !!(campoTitulo && campoTitulo.value.trim());
     const tinhaAutor = !!(campoAutor && campoAutor.value.trim());
     // Sem forçar e ambos já preenchidos: não gasta a cota da IA à toa.
@@ -1765,10 +1774,11 @@
         method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" },
           token ? { "Authorization": "Bearer " + token } : {}),
-        body: JSON.stringify({ imagem: fotoBase64 })
+        body: JSON.stringify({ imagem: fotoIa || fotoBase64 })
       });
       const d = await r.json();
       if (!r.ok) throw new Error((d && d.error) || "falha");
+      if (geracao !== fotoGeracao) return;
       const preencheu = [];
       if (d.titulo && (forcar || !tinhaTitulo)) { set("livro-titulo", d.titulo); preencheu.push("título"); }
       if (d.autor && (forcar || !tinhaAutor)) { set("livro-autor", d.autor); preencheu.push("autor"); }
@@ -1778,7 +1788,7 @@
         mostrarFotoDica("A capa foi lida, mas os campos já estavam preenchidos.", "ok");
       }
     } catch (e) {
-      mostrarFotoDica((e && e.message) || "Não consegui ler a capa. Preencha à mão ou tente outra foto.", "erro");
+      if (geracao === fotoGeracao) mostrarFotoDica((e && e.message) || "Não consegui ler a capa. Preencha à mão ou tente outra foto.", "erro");
     } finally {
       if (btnIdentificar) btnIdentificar.disabled = false;
     }
@@ -1789,16 +1799,25 @@
   if (inpFoto) inpFoto.addEventListener("change", async () => {
     const file = inpFoto.files && inpFoto.files[0];
     if (!file) return;
-    mostrarFotoDica("", "");
+    const geracao = ++fotoGeracao;
+    fotoPendente = true; fotoInvalida = false; fotoNova = false; estadoFoto();
+    mostrarFotoDica("", ""); dicaDim("Preparando capa…");
     try {
-      fotoBase64 = await comprimirImagem(file);
-      if (fotoPreview) { fotoPreview.innerHTML = ""; const im = document.createElement("img"); im.src = fotoBase64; im.alt = ""; fotoPreview.appendChild(im); }
-      // Automação: assim que a capa é escolhida, a IA já identifica
-      // título e autor (preenche só os campos vazios).
+      const img = await lerCapa(await arquivoUrl(file));
+      const capa = window.CapaLivro.codificar(img, () => document.createElement("canvas"));
+      const miniatura = await comprimirImagem(file);
+      if (geracao !== fotoGeracao) return;
+      fotoBase64 = capa.url; fotoIa = miniatura; fotoNova = true; fotoPendente = false; estadoFoto();
+      if (fotoPreview) { fotoPreview.innerHTML = ""; const im = document.createElement("img"); im.src = fotoIa; im.alt = ""; fotoPreview.appendChild(im); }
+      dicaDim(capa.width + " × " + capa.height + " px — atende ao mínimo de tamanho do Google Shopping.");
       identificarPelaCapa(false);
     } catch (e) {
-      fotoBase64 = "";
-      mostrarFotoDica("Não consegui ler a imagem. Tente outra foto.", "erro");
+      if (geracao !== fotoGeracao) return;
+      fotoInvalida = true;
+      dicaDim((e && e.message) || "Não consegui ler a imagem. Tente outra foto.");
+      inpFoto.value = "";
+    } finally {
+      if (geracao === fotoGeracao) { fotoPendente = false; estadoFoto(); }
     }
   });
 
@@ -1931,6 +1950,13 @@
     set("livro-estado", l.estado);
     set("livro-sinopse", l.sinopse);
     fotoBase64 = l.imagem || "";
+    fotoIa = ""; fotoNova = false; fotoPendente = false; fotoInvalida = false;
+    const geracao = ++fotoGeracao; estadoFoto(); dicaDim("");
+    if (fotoBase64) lerCapa(fotoBase64).then(img => {
+      if (geracao !== fotoGeracao) return;
+      const w = img.naturalWidth, h = img.naturalHeight;
+      dicaDim(w + " × " + h + " px" + (Math.min(w, h) < 500 ? " — abaixo do mínimo do Shopping. Escolha uma foto original maior e use Salvar só a foto." : ""));
+    }).catch(() => {});
     if (fotoPreview) {
       if (fotoBase64) {
         fotoPreview.innerHTML = "";
@@ -1970,7 +1996,7 @@
     if (formLivro) formLivro.reset();
     set("livro-edit-id", "");
     limparGeneroDica();
-    fotoBase64 = "";
+    fotoBase64 = ""; fotoIa = ""; fotoNova = false; fotoPendente = false; fotoInvalida = false; fotoGeracao++; estadoFoto(); dicaDim("");
     if (fotoPreview) fotoPreview.innerHTML = '<span class="admin-foto-vazio">Foto da capa</span>';
     mostrarFotoDica("", "");
     const titEl = document.getElementById("admin-add-titulo");
@@ -1988,8 +2014,24 @@
   const livroErro = document.getElementById("livro-erro");
   const livroOk = document.getElementById("livro-ok");
   const btnSalvarLivro = document.getElementById("btn-salvar-livro");
+  if (btnSomenteFoto) btnSomenteFoto.addEventListener("click", async () => {
+    if (!editandoId || !fotoNova || fotoPendente || fotoInvalida) return;
+    const id = editandoId, imagem = fotoBase64, geracao = fotoGeracao;
+    btnSomenteFoto.disabled = true;
+    if (btnSalvarLivro) btnSalvarLivro.disabled = true;
+    try {
+      await Auth.atualizarFotoLivro(id, imagem);
+      const i = livrosCatalogo.findIndex(l => l.id === id);
+      if (i >= 0) livrosCatalogo[i] = Object.assign({}, livrosCatalogo[i], { imagem });
+      else livrosCatalogo.push({ id, imagem });
+      idsCatalogo.add(id); renderAdmin();
+      if (geracao === fotoGeracao) { fotoNova = false; dicaDim("Capa salva. Preço, estoque e demais dados não foram alterados."); }
+    } catch (e) { if (geracao === fotoGeracao) dicaDim("Não foi possível salvar a capa. Tente novamente."); }
+    finally { estadoFoto(); if (btnSalvarLivro) btnSalvarLivro.disabled = false; }
+  });
   if (formLivro) formLivro.addEventListener("submit", async (ev) => {
     ev.preventDefault();
+    if (fotoPendente || fotoInvalida) { dicaDim("Escolha uma foto válida e aguarde o processamento antes de salvar."); return; }
     const titulo = v("livro-titulo");
     const autor = v("livro-autor");
     const precoNum = parseFloat(String(v("livro-preco")).replace(",", "."));

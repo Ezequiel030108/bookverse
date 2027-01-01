@@ -5,4 +5,4 @@ Disallow: /conta.html
 Disallow: /finalizar
 Disallow: /finalizar.html
 
-Sitemap: https://www.bookverse.com.br/sitemap.xml
+Sitemap: https://bookverse.com.br/sitemap.xml

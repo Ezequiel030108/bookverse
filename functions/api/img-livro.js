@@ -29,7 +29,7 @@ const { impressaoDigital } = require("./catalogo");
 let sharp = null;
 async function paraWebp(buf) {
   if (!sharp) sharp = require("sharp");
-  return sharp(buf).rotate().webp({ quality: 80, effort: 4 }).toBuffer();
+  return sharp(buf).rotate().resize({ width: 520, height: 520, fit: "inside", withoutEnlargement: true }).webp({ quality: 80, effort: 4 }).toBuffer();
 }
 
 module.exports = async (req, res) => {

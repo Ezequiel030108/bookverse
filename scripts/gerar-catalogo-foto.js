@@ -31,7 +31,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const SITE = String(process.env.LOJA_SITE || "https://www.bookverse.com.br").replace(/\/+$/, "");
+const SITE = String(process.env.LOJA_SITE || "https://bookverse.com.br").replace(/\/+$/, "");
 const DESTINO = path.join(__dirname, "..", "js", "catalogo-foto.js");
 const TEMPO_LIMITE = 30000;   // o servidor pode estar "frio": dá tempo a ele
 

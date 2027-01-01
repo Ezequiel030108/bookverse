@@ -38,6 +38,7 @@
    navegador — deve aparecer o XML com todos os livros à venda.
    ============================================================ */
 
+const { impressaoDigital } = require("./catalogo");
 const { carregarLivros, carregarDisponibilidade, idLivro, baseDoRequest, promocaoAtual } = require("./_catalogo");
 
 /* ============================================================
@@ -131,10 +132,10 @@ function precoPromocional(livro, base, promo) {
      embutida) -> https://site/api/img-livro?id=<id>, um endereço que devolve
      essa mesma foto como arquivo de imagem (o Google não aceita data URL).
    - vazia                -> null (livro sem foto não entra no feed). */
-function linkImagem(livro, id, base) {
+function linkImagem(livro, id, base, paraMeta) {
   const src = String(livro.imagem || "").trim();
   if (!src) return null;
-  if (/^data:image\//i.test(src)) return base + "/api/img-livro?id=" + encodeURIComponent(id);
+  if (/^data:image\//i.test(src)) return base + "/api/img-livro?id=" + encodeURIComponent(id) + (paraMeta ? "" : "&v=" + impressaoDigital(src));
   if (/^https?:\/\//i.test(src)) return src;
   return base + "/" + src.replace(/^\/+/, "");
 }
@@ -189,7 +190,7 @@ module.exports = async (req, res) => {
     const link = base + "/?livro=" + encodeURIComponent(id);   // link usa o id COMPLETO
 
     // Google exige um endereço de imagem; sem foto nenhuma, o livro não vai.
-    const imagem = linkImagem(livro, id, base);
+    const imagem = linkImagem(livro, id, base, paraMeta);
     if (!imagem) return;
     const titulo = livro.autor ? `${livro.titulo}, de ${livro.autor}` : livro.titulo;
     const descricao = (livro.sinopse || `${livro.titulo}${livro.autor ? " — " + livro.autor : ""}. Disponível na BookVerse.`).slice(0, 4900);
