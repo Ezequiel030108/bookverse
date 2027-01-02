@@ -301,6 +301,7 @@
     requestAnimationFrame(() => medir(modal));
   }
   new MutationObserver(naJanela).observe(modal, { childList: true });
+  naJanela();       // link direto de um livro: a janela pode ter aberto antes deste arquivo
   let pega = null, arrastou = false;
   modal.addEventListener("pointerdown", e => { const b = livros.get(modal); if (b) { pega = { b, x: e.clientX, giro: b.giro, id: e.pointerId }; arrastou = false; } });
   modal.addEventListener("pointermove", e => {

@@ -126,9 +126,13 @@ window.POSTS = {
     "Charles Perrault juntou contos que o povo contava de boca e publicou em 1697, na França.",
     "Chapeuzinho, Cinderela, Gato de Botas: muito do que a gente conhece passou pela mão dele."],
     f: "Para ler antes de dormir, um conto por noite." },
-  "contos-de-fadas-de-andersen-vol-1-e-2-hans-christian-andersen": { g: "O final de A Pequena Sereia não é o do desenho.", h: [
+  "contos-de-fadas-de-andersen-vol-1-hans-christian-andersen": { g: "O final de A Pequena Sereia não é o do desenho.", h: [
     "Andersen não tinha medo de história triste. Por isso os contos dele ficam com a gente depois de adulto.",
-    "O Patinho Feio, A Rainha da Neve, A Pequena Sereia. São dois volumes."],
+    "Neste volume estão A Pequena Sereia e A Rainha da Neve, um dos contos mais longos que ele escreveu."],
+    f: "Para apresentar a uma criança e acabar lendo também." },
+  "contos-de-fadas-de-andersen-vol-2-hans-christian-andersen": { g: "Todo mundo já se sentiu o patinho feio.", h: [
+    "Andersen nasceu pobre e sabia como era ser olhado de lado. Muito disso foi parar nos contos dele.",
+    "Este volume tem O Patinho Feio e um boneco de neve que conversa com um cão sobre o fim do inverno."],
     f: "Para apresentar a uma criança e acabar lendo também." },
   "deadpool-meus-queridos-presidentes-brian-posehn": { g: "Os presidentes dos Estados Unidos voltaram do túmulo. Com raiva.", h: [
     "Alguém teve a ideia de ressuscitar todos os que já morreram, e não deu certo. Agora precisam de um sujeito para dar um jeito neles.",

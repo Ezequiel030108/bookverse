@@ -113,7 +113,11 @@ const LIVROS_OCULTOS = [
   // Acordar" (cadastro de 02/08, com a capa e o número certos — na foto
   // da capa lê-se "PAVORES DE FAZBEAR 3"). Por isso o livro apareceu
   // repetido na estante. Fica valendo o cadastro novo; este sai do site.
-  "fnaf-fazbear-fright-s-6-hora-de-acordar-scott-cawhton"
+  "fnaf-fazbear-fright-s-6-hora-de-acordar-scott-cawhton",
+  // Os dois volumes do Andersen estavam num cadastro só, por R$ 30,00.
+  // Agora cada um é vendido separado, por R$ 15,00: veja "Contos de Fadas
+  // de Andersen – Vol. 1" e "Vol. 2" na lista LIVROS, aqui embaixo.
+  "contos-de-fadas-de-andersen-vol-1-e-2-hans-christian-andersen"
 ];
 
 /* ============================================================
@@ -589,6 +593,38 @@ const LIVROS = [
     sinopse: "Em um de seus textos mais polêmicos, Nietzsche faz uma crítica radical ao cristianismo e aos valores morais que ele considerava contrários à vida e ao florescimento humano. Com uma escrita incisiva e provocadora, o filósofo propõe uma reavaliação dos fundamentos da civilização ocidental. Obra essencial para compreender o pensamento nietzschiano em sua forma mais ousada.",
     imagem: "img/nietzsche-o-anticristo.jpg",
     dataAdicao: "2026-06-17"
+  },
+
+  {
+    titulo: "Contos de Fadas de Andersen – Vol. 1",
+    destaque: true,
+    autor: "Hans Christian Andersen",
+    genero: "Clássicos da Literatura",
+    preco: "R$ 15,00",
+    estoque: 1,
+    estado: "Novo, lacrado",
+    condicao: "novo",
+    fama: 95,
+    sinopse: "Era uma época de histórias cheias de floreios, e Andersen escrevia como quem conversa com uma criança. Este primeiro volume traz A Pequena Sereia, sua personagem mais famosa, e A Rainha da Neve, um dos seus contos mais longos.",
+    imagem: "img/contos-de-fadas-de-andersen-vol-1.jpg",
+    fotos: ["img/contos-de-fadas-de-andersen-exemplares.jpg"],
+    dataAdicao: "2026-08-11"
+  },
+
+  {
+    titulo: "Contos de Fadas de Andersen – Vol. 2",
+    destaque: true,
+    autor: "Hans Christian Andersen",
+    genero: "Clássicos da Literatura",
+    preco: "R$ 15,00",
+    estoque: 1,
+    estado: "Novo, lacrado",
+    condicao: "novo",
+    fama: 95,
+    sinopse: "Objetos que falam, bichos que pensam e personagens que só querem ser tratados como iguais. Este segundo volume traz O Patinho Feio, um dos contos mais famosos de Andersen, e a conversa de um boneco de neve com um cão sobre o fim do inverno.",
+    imagem: "img/contos-de-fadas-de-andersen-vol-2.jpg",
+    fotos: ["img/contos-de-fadas-de-andersen-exemplares.jpg"],
+    dataAdicao: "2026-08-11"
   },
 
   /* ===================== SUSPENSE & TERROR ===================== */
