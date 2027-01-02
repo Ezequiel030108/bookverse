@@ -2,9 +2,10 @@
    BOOKVERSE — API: LIGAR O INSTAGRAM (painel do admin)
    ------------------------------------------------------------
    POST /api/instagram   (só admin)
-     { acao: "situacao" }                → { conectado, usuario }
-     { acao: "conectar", token: "..." }  → { usuario, url }
-     { acao: "novo-endereco" }           → { usuario, url }
+     { acao: "situacao" }                → { conectado, usuario, login }
+     { acao: "conectar", token: "..." }  → o mesmo, mais "url" (conta nova)
+                                           ou "mantido" (só trocou a chave)
+     { acao: "novo-endereco" }           → o mesmo, mais "url"
      { acao: "desconectar" }             → { conectado: false }
 
    "url" é o endereço secreto que se cola no Claude. Quem tem esse
