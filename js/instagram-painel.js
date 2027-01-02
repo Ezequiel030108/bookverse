@@ -21,15 +21,15 @@
   function pintar(d) {
     $("ig-ligado").hidden = !d.conectado;
     $("ig-novo").hidden = $("ig-sair").hidden = !d.conectado;
-    if (d.conectado) $("ig-ligado").textContent = "Conectado: @" + d.usuario;
+    if (d.conectado) $("ig-ligado").textContent = "Conectado: @" + d.usuario + (d.login === "unificado" ? " (login novo da Meta)" : "");
   }
   async function fazer(botao, corpo, aviso) {
     botao.disabled = true; dizer("Um instante…");
     try {
       const d = await pedir(corpo);
-      pintar(d.url ? { conectado: true, usuario: d.usuario } : d);
+      pintar(d);
       pronto.hidden = !d.url; link.value = d.url || "";
-      dizer(aviso, "ok"); return true;
+      dizer(d.mantido ? "Chave trocada. O endereço no Claude continua o mesmo: não precisa mexer lá." : aviso, "ok"); return true;
     } catch (e) { dizer(e.message, "erro"); return false; } finally { botao.disabled = false; }
   }
   caixa.addEventListener("toggle", async () => {

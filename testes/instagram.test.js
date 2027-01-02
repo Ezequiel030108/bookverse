@@ -1,5 +1,7 @@
 /* Instagram da loja: só admin conecta, só o endereço secreto usa, e a
-   chave de acesso nunca sai do servidor. O Instagram é um simulador. */
+   chave de acesso nunca sai do servidor. O Instagram é um simulador.
+   O login unificado (graph.facebook.com) tem testes próprios, em
+   instagram-unificado.test.js. */
 const { test, before, after, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("http");
@@ -50,7 +52,7 @@ test("o endereço secreto abre, o errado e o trocado não, e a chave não vaza",
   assert.ok(!JSON.stringify(lista.corpo).includes(CHAVE));
   for (const ruim of ["", "a".repeat(64), undefined]) assert.equal((await pedir(ruim, "tools/list")).status, 404);
   const s = await T.chamar(painel, { corpo: { acao: "situacao" }, token: admin.token });
-  assert.deepEqual(s.corpo, { conectado: true, usuario: "loja" });
+  assert.deepEqual(s.corpo, { conectado: true, usuario: "loja", login: "instagram" });
   const n = await T.chamar(painel, { corpo: { acao: "novo-endereco" }, token: admin.token });
   assert.equal((await pedir(k, "ping")).status, 404);
   assert.equal((await pedir(n.corpo.url.split("/").pop(), "ping")).status, 200);
